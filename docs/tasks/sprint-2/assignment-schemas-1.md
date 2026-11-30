@@ -1,7 +1,7 @@
 ---
 id: assignment-schemas-1
 story: 2.2
-sprint: 3
+sprint: 2
 assignee: prithika-venkatesh
 estimate_hours: 4
 ---
