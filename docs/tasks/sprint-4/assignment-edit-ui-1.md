@@ -1,5 +1,5 @@
 ---
-id: assignnment-edit-ui-1
+id: assignment-edit-ui-1
 story: 2.2
 sprint: 4
 assignee: vmuchukota
@@ -11,9 +11,10 @@ estimate_hours: 4
 ## Description
 Lets a student fix an assignment's name, due date and time, or estimated time after adding it, by opening it from the Upcoming Tasks list in the same form used to add assignments. This serves story 2.2 (add/edit/delete assignments with deadlines & time estimates). 
 
-This task coverts the frontend side of things only: the Edit button, pre-filled edit dialog, validation, and updating the list on the page. Saving hands the change to an `onUpdateAssignnemnt` handler, the same way delete hands off to `onDeleteAssignment`. 
+## Specs
+This task converts the frontend side of things only: the Edit button, pre-filled edit dialog, validation, and updating the list on the page. Saving hands the change to an `onUpdateAssignnemnt` handler, the same way delete hands off to `onDeleteAssignment`. 
 
-Out of Scope: calling 'PATCH/assignment/:id', editing description, priority, status, moving or regenerating study sessions, and any backend changes. 
+Out of Scope: calling `PATCH/assignment/:id`, editing description, priority, status, moving or regenerating study sessions, and any backend changes. 
 
 - `UpcomingTasks` takes an optional `onEditClick(assignment)` prop. When it is given, each item
   shows an "Edit" button with the accessible name "Edit {title}", next to the Delete button.
