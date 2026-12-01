@@ -7,6 +7,25 @@ import CalendarDashboard from './components/CalendarDashboard';
 // Wednesday, November 18, 2026 at noon, local time.
 const NOW = new Date(2026, 10, 18, 12, 0);
 
+// Submitting the Add form asks the scheduler for sessions first
+// (generate-plan-ui-1), so answer with one suggested session.
+const generateResponse = {
+  ok: true,
+  status: 200,
+  json: async () => ({
+    timeZone: 'America/Los_Angeles',
+    sessions: [
+      {
+        assignmentId: 'new-assignment',
+        start: new Date(2026, 10, 19, 14, 0).toISOString(),
+        end: new Date(2026, 10, 19, 15, 0).toISOString(),
+        durationMinutes: 60,
+      },
+    ],
+    unplaced: [],
+  }),
+} as Response;
+
 async function addAssignment(
   user: UserEvent,
   { title, date, minutes }: { title: string; date: string; minutes: string },
@@ -34,10 +53,15 @@ describe('calendar-view-1: weekly calendar dashboard', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => generateResponse),
+    );
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('calendar-view-1: /dashboard renders the header, sidebar, and Mon-Sun day headers', () => {
