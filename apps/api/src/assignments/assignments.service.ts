@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { UpdateAssignment } from '@pocket-watch/contracts';
+import type { CreateAssignmentSchema, UpdateAssignment } from '@pocket-watch/contracts';
 import { PrismaService } from '../database/prisma.service.js';
 
 // Return only the fields in the shared assignment contract.
@@ -13,9 +13,36 @@ const assignmentSelect = {
   status: true,
 } as const;
 
+// A create body after CreateAssignmentSchema has checked it and filled in defaults.
+type NewAssignment = ReturnType<typeof CreateAssignmentSchema.parse>;
+
 @Injectable()
 export class AssignmentsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async create(userId: string, input: NewAssignment) {
+    // The owner always comes from the session. Status starts as "todo" (the database default).
+    return this.prisma.assignment.create({
+      data: {
+        userId,
+        title: input.title,
+        description: input.description ?? null,
+        deadline: new Date(input.deadline),
+        estimatedMinutes: input.estimatedMinutes,
+        priority: input.priority,
+      },
+      select: assignmentSelect,
+    });
+  }
+
+  async list(userId: string) {
+    // Only this user's assignments; ties on deadline keep the order they were added.
+    return this.prisma.assignment.findMany({
+      where: { userId },
+      orderBy: [{ deadline: 'asc' }, { createdAt: 'asc' }],
+      select: assignmentSelect,
+    });
+  }
 
   async getOne(userId: string, id: string) {
     // Checking both fields prevents users from reading another user's work.
