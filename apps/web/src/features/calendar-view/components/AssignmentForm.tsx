@@ -15,6 +15,9 @@ interface AssignmentFormProps {
 const DEFAULT_DUE_TIME = '23:59';
 const SAVE_ERROR = "Couldn't save changes. Please try again.";
 
+// Throw this from onSubmit to show its message instead of the default save error.
+export class AssignmentFormError extends Error {}
+
 function padTwoDigits(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -96,15 +99,26 @@ export default function AssignmentForm({
         deadline: new Date(`${dueDate}T${dueTime}`).toISOString(),
         estimatedMinutes: Number(estimatedMinutes),
       });
-    } catch {
-      setError(SAVE_ERROR);
+    } catch (submitError) {
+      setError(submitError instanceof AssignmentFormError ? submitError.message : SAVE_ERROR);
     } finally {
       setIsSaving(false);
     }
   }
 
   return (
-    <form className="assignment-form" onSubmit={handleSubmit} noValidate>
+    <form
+      className="assignment-form"
+      onSubmit={handleSubmit}
+      onKeyDown={(event) => {
+        // Don't let Escape close the dialog while saving; the result would arrive
+        // after the student thought they had cancelled.
+        if (isSaving && event.key === 'Escape') {
+          event.stopPropagation();
+        }
+      }}
+      noValidate
+    >
       <input
         className="assignment-name-input"
         type="text"
@@ -177,7 +191,12 @@ export default function AssignmentForm({
       )}
 
       <div className="assignment-form-actions">
-        <button type="button" className="button-secondary" onClick={onCancel}>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={onCancel}
+          disabled={isSaving}
+        >
           Cancel
         </button>
 
