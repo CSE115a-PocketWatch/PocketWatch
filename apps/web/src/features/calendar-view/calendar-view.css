@@ -431,3 +431,90 @@
 .upcoming-task-overdue .upcoming-task-due {
   color: #b42318;
 }
+
+/* assignment-edit-ui-1: edit button and saving state */
+.upcoming-task-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.upcoming-task-edit {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* generate-plan-ui-1: suggested sessions banner and grid blocks */
+.suggested-sessions {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 24px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.suggested-sessions-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.suggested-sessions-list {
+  flex: 1;
+  max-height: 72px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.suggested-sessions-dismiss {
+  padding: 6px 14px;
+  border: 1px solid var(--accent-contrast);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-contrast);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.suggested-sessions-dismiss:focus-visible {
+  outline-color: var(--accent-contrast);
+}
+
+.week-grid-column {
+  position: relative;
+}
+
+.week-grid-session {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #d8b4e2;
+  color: var(--text);
+  font-size: 11px;
+}
