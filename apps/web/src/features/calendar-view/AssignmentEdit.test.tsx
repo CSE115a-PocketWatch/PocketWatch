@@ -11,14 +11,14 @@ const NOW = new Date(2026, 10, 18, 12, 0);
 const ESTIMATE_ERROR = 'Estimated time must be a positive whole number of minutes.';
 
 const ESSAY: UpcomingAssignment = {
-  id: 1,
+  id: '1',
   title: 'Essay draft',
   deadline: new Date(2026, 10, 20, 23, 59).toISOString(),
   estimatedMinutes: 120,
 };
 
 const LAB_REPORT: UpcomingAssignment = {
-  id: 2,
+  id: '2',
   title: 'Lab report',
   deadline: new Date(2026, 10, 25, 17, 30).toISOString(),
   estimatedMinutes: 90,
@@ -26,7 +26,7 @@ const LAB_REPORT: UpcomingAssignment = {
 };
 
 const OVERDUE_QUIZ: UpcomingAssignment = {
-  id: 3,
+  id: '3',
   title: 'Quiz corrections',
   deadline: new Date(2026, 10, 17, 9, 0).toISOString(),
   estimatedMinutes: 30,

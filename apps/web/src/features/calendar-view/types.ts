@@ -1,5 +1,4 @@
-// Same shape as SchedulingAssignment in packages/contracts, so this can be
-// sent to the backend once assignment saving is built.
+// Same shape as SchedulingAssignment in packages/contracts.
 export interface NewAssignment {
   title: string;
   deadline: string;
@@ -7,7 +6,8 @@ export interface NewAssignment {
 }
 
 export interface UpcomingAssignment extends NewAssignment {
-  id: number;
+  // The database id from the assignments API (a string like "clx8f...").
+  id: string;
   // Minutes already studied. Comes from study sessions later; 0 for now.
   completedMinutes?: number;
 }

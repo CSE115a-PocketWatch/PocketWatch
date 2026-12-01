@@ -6,11 +6,11 @@ import type { UpcomingAssignment } from './types';
 const today = new Date('2026-11-16T00:00:00');
 
 const assignments: UpcomingAssignment[] = [
-  { id: 1, title: 'Homework 1', deadline: '2026-11-18T23:59:00-08:00', estimatedMinutes: 120 },
-  { id: 2, title: 'Homework 2', deadline: '2026-11-20T23:59:00-08:00', estimatedMinutes: 360 },
+  { id: '1', title: 'Homework 1', deadline: '2026-11-18T23:59:00-08:00', estimatedMinutes: 120 },
+  { id: '2', title: 'Homework 2', deadline: '2026-11-20T23:59:00-08:00', estimatedMinutes: 360 },
 ];
 
-function renderDashboard(onDeleteAssignment?: (id: number) => Promise<void> | void) {
+function renderDashboard(onDeleteAssignment?: (id: string) => Promise<void> | void) {
   render(
     <CalendarDashboard
       today={today}
@@ -75,7 +75,7 @@ describe('delete-confirm-1: delete with confirmation', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(onDelete).toHaveBeenCalledTimes(1);
-    expect(onDelete).toHaveBeenCalledWith(2);
+    expect(onDelete).toHaveBeenCalledWith('2');
     expect(screen.queryByText('Homework 2')).not.toBeInTheDocument();
     expect(screen.getByText('Homework 1')).toBeInTheDocument();
   });
