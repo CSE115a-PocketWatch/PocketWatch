@@ -7,6 +7,7 @@ import { formatStudyTime, isOverdue } from '../study-time';
 interface UpcomingTasksProps {
   assignments: UpcomingAssignment[];
   onAddClick: () => void;
+  onEditClick?: (assignment: UpcomingAssignment) => void;
   onDeleteClick?: (assignment: UpcomingAssignment) => void;
   // The current time. Tests pass a fixed date; the app uses the real time.
   now?: Date;
@@ -15,6 +16,7 @@ interface UpcomingTasksProps {
 export default function UpcomingTasks({
   assignments,
   onAddClick,
+  onEditClick,
   onDeleteClick,
   now = new Date(),
 }: UpcomingTasksProps) {
@@ -58,15 +60,29 @@ export default function UpcomingTasks({
                 </span>
                 {overdue && <span className="upcoming-task-overdue-label">Overdue</span>}
                 <span className="upcoming-task-study-time">Study time: {studyTime}</span>
-                {onDeleteClick && (
-                  <button
-                    type="button"
-                    className="upcoming-task-delete"
-                    aria-label={`Delete ${assignment.title}`}
-                    onClick={() => onDeleteClick(assignment)}
-                  >
-                    Delete
-                  </button>
+                {(onEditClick || onDeleteClick) && (
+                  <div className="upcoming-task-actions">
+                    {onEditClick && (
+                      <button
+                        type="button"
+                        className="upcoming-task-edit"
+                        aria-label={`Edit ${assignment.title}`}
+                        onClick={() => onEditClick(assignment)}
+                      >
+                        Edit
+                      </button>
+                    )}
+                    {onDeleteClick && (
+                      <button
+                        type="button"
+                        className="upcoming-task-delete"
+                        aria-label={`Delete ${assignment.title}`}
+                        onClick={() => onDeleteClick(assignment)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 )}
               </li>
             );
