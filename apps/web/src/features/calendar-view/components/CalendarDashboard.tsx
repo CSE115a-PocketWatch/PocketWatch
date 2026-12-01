@@ -12,7 +12,10 @@ interface CalendarDashboardProps {
   userName?: string;
   today?: Date;
   initialAssignments?: UpcomingAssignment[];
-  onCreateAssignment?: (assignment: NewAssignment) => void;
+  // Can return the saved assignment (with its id from the database).
+  onCreateAssignment?: (
+    assignment: NewAssignment,
+  ) => Promise<UpcomingAssignment | void> | UpcomingAssignment | void;
   onUpdateAssignment?: (
     id: UpcomingAssignment['id'],
     assignment: NewAssignment,
@@ -44,19 +47,26 @@ export default function CalendarDashboard({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [assignmentToEdit, setAssignmentToEdit] = useState<UpcomingAssignment | null>(null);
   const [assignmentToDelete, setAssignmentToDelete] = useState<UpcomingAssignment | null>(null);
-  const nextAssignmentId = useRef(
-    Math.max(0, ...initialAssignments.map((assignment) => assignment.id)) + 1,
-  );
+  // Gives an id to assignments that weren't saved to the database.
+  const nextLocalId = useRef(1);
 
   const currentDate = today ?? (browserToday === null ? null : new Date(browserToday));
 
-  function handleCreateAssignment(assignment: NewAssignment) {
-    onCreateAssignment?.(assignment);
+  // Adds a new assignment to the list. If saving fails, the form shows an error.
+  async function handleCreateAssignment(assignment: NewAssignment) {
+    const result = onCreateAssignment?.(assignment);
+    // Waits only if the save is async (like the API call).
+    const saved = result instanceof Promise ? await result : result;
 
-    const id = nextAssignmentId.current;
-    nextAssignmentId.current += 1;
+    let newAssignment: UpcomingAssignment;
+    if (saved) {
+      newAssignment = saved;
+    } else {
+      newAssignment = { ...assignment, id: `local-${nextLocalId.current}` };
+      nextLocalId.current += 1;
+    }
 
-    setAssignments((current) => [...current, { ...assignment, id }]);
+    setAssignments((current) => [...current, newAssignment]);
     setIsFormOpen(false);
   }
 
