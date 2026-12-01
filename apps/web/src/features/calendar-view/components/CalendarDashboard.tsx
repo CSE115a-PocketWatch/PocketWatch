@@ -13,6 +13,10 @@ interface CalendarDashboardProps {
   today?: Date;
   initialAssignments?: UpcomingAssignment[];
   onCreateAssignment?: (assignment: NewAssignment) => void;
+  onUpdateAssignment?: (
+    id: UpcomingAssignment['id'],
+    assignment: NewAssignment,
+  ) => Promise<void> | void;
   onDeleteAssignment?: (id: UpcomingAssignment['id']) => Promise<void> | void;
 }
 
@@ -27,6 +31,7 @@ export default function CalendarDashboard({
   today,
   initialAssignments = [],
   onCreateAssignment,
+  onUpdateAssignment,
   onDeleteAssignment,
 }: CalendarDashboardProps) {
   const browserToday = useSyncExternalStore(
@@ -37,6 +42,7 @@ export default function CalendarDashboard({
 
   const [assignments, setAssignments] = useState<UpcomingAssignment[]>(initialAssignments);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [assignmentToEdit, setAssignmentToEdit] = useState<UpcomingAssignment | null>(null);
   const [assignmentToDelete, setAssignmentToDelete] = useState<UpcomingAssignment | null>(null);
   const nextAssignmentId = useRef(
     Math.max(0, ...initialAssignments.map((assignment) => assignment.id)) + 1,
@@ -52,6 +58,18 @@ export default function CalendarDashboard({
 
     setAssignments((current) => [...current, { ...assignment, id }]);
     setIsFormOpen(false);
+  }
+
+  // If onUpdateAssignment throws, the form shows an error and the
+  // assignment keeps its old values.
+  async function handleUpdateAssignment(id: UpcomingAssignment['id'], changes: NewAssignment) {
+    await onUpdateAssignment?.(id, changes);
+    setAssignments((current) =>
+      current.map((assignment) =>
+        assignment.id === id ? { ...assignment, ...changes } : assignment,
+      ),
+    );
+    setAssignmentToEdit(null);
   }
 
   // If onDeleteAssignment throws, the dialog shows an error and the
@@ -79,6 +97,7 @@ export default function CalendarDashboard({
       <UpcomingTasks
         assignments={assignments}
         onAddClick={() => setIsFormOpen(true)}
+        onEditClick={setAssignmentToEdit}
         onDeleteClick={setAssignmentToDelete}
       />
 
@@ -102,6 +121,29 @@ export default function CalendarDashboard({
             <AssignmentForm
               onSubmit={handleCreateAssignment}
               onCancel={() => setIsFormOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {assignmentToEdit && (
+        <div className="assignment-dialog-backdrop">
+          <div
+            className="assignment-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit assignment"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setAssignmentToEdit(null);
+              }
+            }}
+          >
+            <AssignmentForm
+              initialValues={assignmentToEdit}
+              submitLabel="Save changes"
+              onSubmit={(changes) => handleUpdateAssignment(assignmentToEdit.id, changes)}
+              onCancel={() => setAssignmentToEdit(null)}
             />
           </div>
         </div>
