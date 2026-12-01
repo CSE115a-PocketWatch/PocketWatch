@@ -64,10 +64,18 @@ describe('calendar-view-1: weekly calendar dashboard', () => {
     vi.unstubAllGlobals();
   });
 
-  it('calendar-view-1: /dashboard renders the header, sidebar, and Mon-Sun day headers', () => {
+  it('calendar-view-1: /dashboard renders the header, sidebar, and Mon-Sun day headers', async () => {
+    // The dashboard loads saved assignments first, so answer with an empty list.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as Response),
+    );
     render(<DashboardPage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Hello, User!' })).toBeInTheDocument();
+    // Wait for the assignments to load before checking the page.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hello, User!' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit View' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Upcoming Tasks' })).toBeInTheDocument();
     expect(screen.getByText('No upcoming tasks')).toBeInTheDocument();
