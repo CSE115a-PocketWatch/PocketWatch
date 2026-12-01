@@ -22,8 +22,7 @@ student only sees their own.
 - List: GET /api/assignments. Create: POST /api/assignments.
   Delete: DELETE /api/assignments/:id.
 - Send the session cookie with every request (credentials: 'include').
-- Validate request bodies and responses with the assignment schemas
-  from @pocket-watch/contracts.
+- Check that API responses have the expected fields before using them.
 - The dashboard loads assignments when it opens and shows loading,
   empty, and error states.
 - Adding an assignment saves it through the API before it appears in
