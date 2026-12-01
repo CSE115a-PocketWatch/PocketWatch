@@ -1,12 +1,10 @@
-
-import PreferencesForm from '../../../features/student-preferences/components/PreferencesForm';
+import ConnectedPreferencesForm from '../../../features/student-preferences/components/ConnectedPreferencesForm';
 import '../../../features/student-preferences/preferences.css';
 
 export default function StudentPreferencesPage() {
   return (
     <main className="preferences-page">
-      <PreferencesForm />
+      <ConnectedPreferencesForm />
     </main>
   );
 }
-
