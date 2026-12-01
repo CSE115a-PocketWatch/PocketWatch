@@ -7,9 +7,10 @@ import {
   HttpCode,
   Param,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common';
-import { UpdateAssignmentSchema } from '@pocket-watch/contracts';
+import { CreateAssignmentSchema, UpdateAssignmentSchema } from '@pocket-watch/contracts';
 import type { AuthUser } from '../auth/auth.service.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { SessionGuard } from '../auth/session.guard.js';
@@ -20,6 +21,28 @@ import { AssignmentsService } from './assignments.service.js';
 @UseGuards(SessionGuard)
 export class AssignmentsController {
   constructor(private readonly assignmentsService: AssignmentsService) {}
+
+  // Save a new assignment for the signed-in user. Nest returns 201 for POST.
+  @Post()
+  create(@CurrentUser() user: AuthUser, @Body() body: unknown) {
+    // The shared schema also drops fields the server owns (id, userId, status).
+    const result = CreateAssignmentSchema.safeParse(body);
+
+    if (!result.success) {
+      throw new BadRequestException({
+        message: 'Invalid assignment',
+        issues: result.error.issues,
+      });
+    }
+
+    return this.assignmentsService.create(user.id, result.data);
+  }
+
+  // List the signed-in user's assignments, soonest deadline first.
+  @Get()
+  list(@CurrentUser() user: AuthUser) {
+    return this.assignmentsService.list(user.id);
+  }
 
   // Retrieve one assignment belonging to the signed-in user.
   @Get(':id')
