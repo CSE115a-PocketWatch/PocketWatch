@@ -1,19 +1,23 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
 import SuggestedSessionsBanner from './SuggestedSessionsBanner';
 import UpcomingTasks from './UpcomingTasks';
 import WeekGrid from './WeekGrid';
 import { generateSessions, UnauthorizedError, type SessionTimes } from '../schedule-api';
-import type { NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
+import type { BusyTime, NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
 import { formatWeekRange, getWeekStart } from '../week';
 
 const NO_FREE_TIME_ERROR =
   "Can't generate work sessions: there isn't enough free time before the due date.";
 const SIGN_IN_ERROR = 'Sign in with Google to generate work sessions.';
 const GENERATE_ERROR = "Couldn't generate work sessions. Please try again.";
+const BUSY_SIGN_IN_ERROR = 'Sign in with Google to see your calendar.';
+const BUSY_LOAD_ERROR = "Couldn't load your Google Calendar.";
+
+const DAYS_IN_WEEK = 7;
 
 interface CalendarDashboardProps {
   userName?: string;
@@ -28,6 +32,8 @@ interface CalendarDashboardProps {
     assignment: NewAssignment,
   ) => Promise<void> | void;
   onDeleteAssignment?: (id: UpcomingAssignment['id']) => Promise<void> | void;
+  // Loads Google Calendar busy times for the displayed week. Without it, none are shown.
+  loadBusyTimes?: (from: Date, to: Date) => Promise<BusyTime[]>;
 }
 
 // The page is prerendered at build time, so the current date is read only in
@@ -43,6 +49,7 @@ export default function CalendarDashboard({
   onCreateAssignment,
   onUpdateAssignment,
   onDeleteAssignment,
+  loadBusyTimes,
 }: CalendarDashboardProps) {
   const browserToday = useSyncExternalStore(
     subscribeToNothing,
@@ -55,10 +62,46 @@ export default function CalendarDashboard({
   const [assignmentToEdit, setAssignmentToEdit] = useState<UpcomingAssignment | null>(null);
   const [assignmentToDelete, setAssignmentToDelete] = useState<UpcomingAssignment | null>(null);
   const [suggestedSessions, setSuggestedSessions] = useState<SuggestedSession[]>([]);
+  const [busyTimes, setBusyTimes] = useState<BusyTime[]>([]);
+  const [busyTimesError, setBusyTimesError] = useState('');
   // Gives an id to assignments that weren't saved to the database.
   const nextLocalId = useRef(1);
 
   const currentDate = today ?? (browserToday === null ? null : new Date(browserToday));
+  const weekStart = currentDate ? getWeekStart(currentDate) : null;
+  // A number, so the effect below only reruns when the week actually changes.
+  const weekStartTime = weekStart ? weekStart.getTime() : null;
+
+  // Loads busy times from Monday 12:00 AM to the next Monday 12:00 AM.
+  useEffect(() => {
+    if (!loadBusyTimes || weekStartTime === null) {
+      return;
+    }
+
+    let isCurrent = true;
+    const from = new Date(weekStartTime);
+    const to = new Date(from);
+    to.setDate(from.getDate() + DAYS_IN_WEEK);
+
+    loadBusyTimes(from, to)
+      .then((loaded) => {
+        if (isCurrent) {
+          setBusyTimes(loaded);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setBusyTimesError(
+            error instanceof UnauthorizedError ? BUSY_SIGN_IN_ERROR : BUSY_LOAD_ERROR,
+          );
+        }
+      });
+
+    // Ignore a response that arrives after the week changed or the page closed.
+    return () => {
+      isCurrent = false;
+    };
+  }, [loadBusyTimes, weekStartTime]);
 
   // Adds a new assignment to the list. If saving fails, the form shows an error.
   async function handleCreateAssignment(assignment: NewAssignment) {
@@ -154,10 +197,13 @@ export default function CalendarDashboard({
       />
 
       <main className="dashboard-calendar">
-        <WeekGrid
-          weekStart={currentDate ? getWeekStart(currentDate) : null}
-          sessions={suggestedSessions}
-        />
+        {busyTimesError && (
+          <p className="dashboard-calendar-note" role="status">
+            {busyTimesError}
+          </p>
+        )}
+
+        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} />
       </main>
 
       {isFormOpen && (
