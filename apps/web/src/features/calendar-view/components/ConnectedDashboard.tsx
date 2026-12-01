@@ -75,22 +75,25 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
     }
   }
 
+  // Shows the dashboard only after the assignments have loaded.
+  if (status === 'loading') {
+    return <p className="dashboard-status">Loading assignments…</p>;
+  }
+
+  if (status === 'error') {
+    return (
+      <p role="alert" className="form-error">
+        Couldn&apos;t load your assignments. Please refresh and try again.
+      </p>
+    );
+  }
+
   return (
-    <>
-      {status === 'loading' && <p className="dashboard-status">Loading assignments…</p>}
-      {status === 'error' && (
-        <p role="alert" className="form-error">
-          Couldn&apos;t load your assignments. Please refresh and try again.
-        </p>
-      )}
-      {/* Restarts the dashboard after loading so it shows the assignments. */}
-      <CalendarDashboard
-        key={status}
-        userName={userName}
-        initialAssignments={assignments}
-        onCreateAssignment={handleCreate}
-        onDeleteAssignment={handleDelete}
-      />
-    </>
+    <CalendarDashboard
+      userName={userName}
+      initialAssignments={assignments}
+      onCreateAssignment={handleCreate}
+      onDeleteAssignment={handleDelete}
+    />
   );
 }
