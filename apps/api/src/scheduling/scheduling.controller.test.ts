@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService, AuthUser } from '../auth/auth.service.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { GoogleCalendarService } from '../integrations/google-calendar/google-calendar.service.js';
+import { PreferencesService } from '../preferences/preferences.service.js';
 import { SchedulingController } from './scheduling.controller.js';
 
 // Stands in for Google's calendar.events.list, so no network is used.
@@ -45,7 +46,13 @@ describe('GET /schedule/free-slots', () => {
 
     const moduleRef = await Test.createTestingModule({
       controllers: [SchedulingController],
-      providers: [GoogleCalendarService, SessionGuard, { provide: AuthService, useValue: authService }],
+      providers: [
+        GoogleCalendarService,
+        SessionGuard,
+        { provide: AuthService, useValue: authService },
+        // The controller needs it for /schedule/generate; free-slots doesn't use it.
+        { provide: PreferencesService, useValue: { getPreferences: vi.fn(async () => null) } },
+      ],
     }).compile();
 
     app = moduleRef.createNestApplication();
