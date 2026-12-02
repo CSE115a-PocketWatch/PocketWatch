@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CalendarDashboard from './CalendarDashboard';
+import { loadBusyTimes } from '../calendar-api';
 import type { NewAssignment, UpcomingAssignment } from '../types';
 import {
   createAssignment,
@@ -94,6 +95,7 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
       initialAssignments={assignments}
       onCreateAssignment={handleCreate}
       onDeleteAssignment={handleDelete}
+      loadBusyTimes={loadBusyTimes}
     />
   );
 }
