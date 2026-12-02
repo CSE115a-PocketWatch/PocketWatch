@@ -6,6 +6,7 @@ import { GoogleCalendarModule } from './integrations/google-calendar/google-cale
 import { ScheduleModule } from '@nestjs/schedule';
 import { SchedulingModule } from './scheduling/scheduling.module.js';
 import { AssignmentsModule } from './assignments/assignments.module.js';
+import { PreferencesModule } from './preferences/preferences.module.js';
 
 // Root module: everything the app uses is registered here.
 @Module({
@@ -23,6 +24,8 @@ import { AssignmentsModule } from './assignments/assignments.module.js';
     SchedulingModule,
     // Assignments to be completed
     AssignmentsModule,
+    // Study preferences (GET and PUT /preferences)
+    PreferencesModule,
   ],
   controllers: [],
   providers: [],
