@@ -8,7 +8,7 @@ const NOW = new Date(2026, 10, 18, 12, 0);
 const HOUR_HEIGHT_PX = 48;
 
 const NO_FREE_TIME_ERROR =
-  "Can't generate work sessions: there isn't enough free time before the due date.";
+  "No study sessions fit before this due date. Adjust Preferences or Google Calendar availability, then try again.";
 const SIGN_IN_ERROR = 'Sign in with Google to generate work sessions.';
 const GENERATE_ERROR = "Couldn't generate work sessions. Please try again.";
 
@@ -237,7 +237,7 @@ describe('generate-plan-ui-1: suggested work sessions', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
     expect(screen.getByText('November 16-22, 2026')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit View' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate study plan' })).toBeInTheDocument();
   });
 
   it('generate-plan-ui-1 replaces the previous suggestions when generating again', async () => {

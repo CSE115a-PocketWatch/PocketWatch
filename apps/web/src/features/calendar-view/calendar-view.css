@@ -22,7 +22,7 @@
   height: calc(100dvh - 56px);
   background: var(--surface);
   color: var(--text);
-  /* --font-nata-sans is set by app/dashboard/layout.tsx. */
+  /* --font-nata-sans is set by the root app layout. */
   font-family: var(--font-nata-sans, Arial, Helvetica, sans-serif);
   font-weight: 600;
 }
@@ -62,16 +62,6 @@
   font-size: 17px;
 }
 
-.dashboard-edit-view {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  background: var(--control-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 17px;
-  cursor: pointer;
-}
 
 /* Sidebar */
 
@@ -149,23 +139,6 @@
   font-size: 12px;
 }
 
-.user-profile-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  flex-shrink: 0;
-  width: 58px;
-  height: 58px;
-  margin-top: auto;
-  border-radius: 50%;
-  background: var(--control-bg);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
-}
 
 /* Calendar */
 

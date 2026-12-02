@@ -47,7 +47,10 @@ describe('assignments-connect-1: load, add, and delete assignments through the A
     render(<ConnectedDashboard />);
 
     expect(await screen.findByText('Homework 1')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/api/assignments', { credentials: 'include' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/assignments', {
+      credentials: 'include',
+      cache: 'no-store',
+    });
   });
 
   it('assignments-connect-1 shows a loading message while loading', () => {
@@ -92,16 +95,24 @@ describe('assignments-connect-1: load, add, and delete assignments through the A
   });
 
   it('assignments-connect-1 confirming delete sends DELETE and removes the assignment', async () => {
-    const fetchMock = mockFetch(fakeResponse([savedAssignment]), fakeResponse(undefined, 204));
+    const fetchMock = mockFetch(
+      fakeResponse([savedAssignment]),
+      fakeResponse(undefined, 204),
+      fakeResponse([]),
+    );
     render(<ConnectedDashboard />);
 
     const dialog = await openDeleteDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByText('Homework 1')).not.toBeInTheDocument());
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/assignments/a1', {
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/assignments/a1', {
       method: 'DELETE',
       credentials: 'include',
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/assignments', {
+      credentials: 'include',
+      cache: 'no-store',
     });
   });
 

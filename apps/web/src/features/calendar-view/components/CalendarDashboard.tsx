@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useSyncExternalStore } from 'react';
-import AssignmentForm from './AssignmentForm';
+import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
 import SuggestedSessionsBanner from './SuggestedSessionsBanner';
 import UpcomingTasks from './UpcomingTasks';
@@ -10,19 +10,18 @@ import {
   generateSessions,
   UnauthorizedError,
   type GeneratedPlan,
-  type SessionTimes,
 } from '../schedule-api';
 import type { NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
 import { formatWeekRange, getWeekStart } from '../week';
 
 const NO_FREE_TIME_ERROR =
-  "Can't generate work sessions: there isn't enough free time before the due date.";
-const GENERATE_ERROR = "Couldn't generate work sessions. The assignment was saved.";
+  "No study sessions fit before this due date. Adjust Preferences or Google Calendar availability, then try again.";
+const GENERATE_ERROR = "Couldn't generate work sessions. Please try again.";
+const SIGN_IN_ERROR = 'Sign in with Google to generate work sessions.';
 
-type DashboardView = 'dashboard' | 'assignments' | 'calendar';
+type DashboardView = 'assignments' | 'calendar';
 
 interface CalendarDashboardProps {
-  userName?: string;
   today?: Date;
   view?: DashboardView;
   initialAssignments?: UpcomingAssignment[];
@@ -36,7 +35,6 @@ interface CalendarDashboardProps {
   onDeleteAssignment?: (id: UpcomingAssignment['id']) => Promise<void> | void;
   onGeneratePlan?: (assignments: UpcomingAssignment[]) => Promise<GeneratedPlan>;
   onUnauthorized?: () => void;
-  onOpenCalendar?: () => void;
 }
 
 const subscribeToNothing = () => () => {};
@@ -44,16 +42,14 @@ const getStartOfToday = () => new Date().setHours(0, 0, 0, 0);
 const getServerStartOfToday = () => null;
 
 export default function CalendarDashboard({
-  userName = 'User',
   today,
-  view = 'dashboard',
+  view = 'calendar',
   initialAssignments = [],
   onCreateAssignment,
   onUpdateAssignment,
   onDeleteAssignment,
   onGeneratePlan,
   onUnauthorized,
-  onOpenCalendar,
 }: CalendarDashboardProps) {
   const browserToday = useSyncExternalStore(
     subscribeToNothing,
@@ -92,30 +88,25 @@ export default function CalendarDashboard({
     setSuggestedSessions([]);
     setUnplaced([]);
 
-    await handleCreateAssignment(assignment);
-
-    let sessionTimes: SessionTimes[];
+    let plan: GeneratedPlan;
     try {
-      sessionTimes = await generateSessions(assignment);
+      plan = await generateSessions(assignment);
     } catch (error) {
       if (error instanceof UnauthorizedError) {
         onUnauthorized?.();
-        setScheduleMessage('Please sign in again to generate a plan.');
-      } else {
-        setScheduleMessage(GENERATE_ERROR);
+        throw new AssignmentFormError(SIGN_IN_ERROR);
       }
-      return;
+      throw new AssignmentFormError(GENERATE_ERROR);
     }
 
-    if (sessionTimes.length === 0) {
-      setScheduleMessage(NO_FREE_TIME_ERROR);
-      return;
+    if (plan.sessions.length === 0) {
+      throw new AssignmentFormError(NO_FREE_TIME_ERROR);
     }
 
+    await handleCreateAssignment(assignment);
+    setUnplaced(plan.unplaced);
     setSuggestedSessions(
-      sessionTimes
-        .map((times) => ({ ...times, title: assignment.title }))
-        .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
+      [...plan.sessions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
     );
   }
 
@@ -176,11 +167,7 @@ export default function CalendarDashboard({
     <div className={'dashboard dashboard--' + view}>
       <header className="dashboard-header">
         <h1 className="dashboard-greeting">
-          {view === 'assignments'
-            ? 'Assignments'
-            : view === 'calendar'
-              ? 'Study calendar'
-              : 'Hello, ' + userName + '!'}
+          {view === 'assignments' ? 'Assignments' : 'Study calendar'}
         </h1>
 
         {suggestedSessions.length > 0 && view !== 'assignments' ? (
@@ -209,11 +196,6 @@ export default function CalendarDashboard({
               disabled={isGeneratingPlan || assignments.length === 0}
             >
               {isGeneratingPlan ? 'Generating…' : 'Generate study plan'}
-            </button>
-          )}
-          {view === 'dashboard' && suggestedSessions.length === 0 && (
-            <button type="button" className="dashboard-edit-view" onClick={onOpenCalendar}>
-              Edit View
             </button>
           )}
           {view !== 'assignments' && (

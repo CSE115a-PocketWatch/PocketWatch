@@ -1,3 +1,4 @@
+export const MAX_DAILY_STUDY_LIMIT_MINUTES = 24 * 60;
 
 export const WEEKDAYS = [
   { label: 'Mon', value: 1 },
@@ -24,4 +25,3 @@ export const DEFAULT_PREFERENCES: StudentPreferences = {
   startTime: '09:00',
   endTime: '21:00',
 };
-

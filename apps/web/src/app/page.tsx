@@ -5,7 +5,7 @@ import '../features/calendar-view/calendar-view.css';
 export default function HomePage() {
   return (
     <AuthenticatedPage>
-      <ConnectedDashboard view="dashboard" />
+      <ConnectedDashboard view="calendar" />
     </AuthenticatedPage>
   );
 }

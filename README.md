@@ -1,4 +1,4 @@
-
+﻿
 # PocketWatch
 
 PocketWatch is a web application that helps students organize assignments, manage study availability, and plan study sessions around their schedules.
@@ -15,7 +15,7 @@ PocketWatch is currently in active development.
 - Persistent assignment creation, editing, and deletion.
 - Student availability and study-limit preferences, used by schedule generation.
 - Draft study plans based on Google Calendar busy times and saved preferences.
-- Dashboard, assignments, calendar, and preferences pages with shared navigation.
+- Shared navigation between assignments, calendar, and preferences; the homepage displays the calendar, and the legacy dashboard route redirects to it.
 - PostgreSQL persistence through Prisma and shared Zod contracts.
 
 ### Still in progress
@@ -177,10 +177,12 @@ The individual `pnpm dev:web` and `pnpm dev:api` commands remain available when 
 
 | Page | Path |
 | --- | --- |
-| Dashboard | /dashboard (also shown at /) |
+| Calendar (home) | / and /calendar |
 | Assignments | /assignments |
-| Calendar and draft study plans | /calendar |
-| Profile and preferences | /profile/preferences |
+| Preferences | /profile/preferences |
+| Sign in | /login |
+| Legacy dashboard route (redirects to calendar) | /dashboard |
+
 ## Development Commands
 
 Run commands from the repository root unless otherwise specified.
@@ -569,16 +571,16 @@ Do not commit:
 
 Document required variables in example environment files without including real secrets.
 
-## Planned Application Workflow
+## Application Workflow
 
-1. A student creates an account and signs in.
-2. The student adds assignments with deadlines and estimated completion times.
-3. The student configures available study hours and session preferences.
-4. PocketWatch generates a proposed study schedule.
-5. The student reviews and adjusts the suggested sessions.
-6. The student exports approved sessions to Google Calendar.
+1. A student signs in with Google.
+2. The student creates, edits, and deletes assignments with deadlines and estimated completion times.
+3. The student configures weekly availability and a daily study-time limit.
+4. PocketWatch uses saved preferences and Google Calendar busy times to generate draft study sessions.
+5. The student reviews the generated plan in Calendar.
+6. Editing and exporting generated sessions to Google Calendar remain in progress.
 
-This workflow describes the intended MVP, not functionality that is currently implemented.
+Assignment and preference changes persist through the API. Editing, saving, and exporting generated study sessions to Google Calendar remain in progress.
 
 ## Documentation
 
@@ -626,7 +628,7 @@ After startup, apply the database migrations once with: docker compose exec api 
 
 - **Frontend (Next.js):** http://localhost:3000
 - **Backend (NestJS):** http://localhost:3001
-- **Database (PostgreSQL):** localhost:5432
+- **Database (PostgreSQL):** localhost:5433
 
 Both services run in development mode with source code mounted into the containers.
 

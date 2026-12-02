@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
+export const MAX_DAILY_STUDY_LIMIT_MINUTES = 24 * 60;
+
 export interface UpdatePreferencesDto {
   dailyStudyLimitMinutes: number;
   sessionLengthMinutes: number;
@@ -32,6 +34,13 @@ export function validatePreferences(
     (sessionLengthMinutes as number) <= 0
   ) {
     throw new BadRequestException('Study durations must be positive integers');
+  }
+
+  if (
+    (dailyStudyLimitMinutes as number) > MAX_DAILY_STUDY_LIMIT_MINUTES ||
+    (sessionLengthMinutes as number) > MAX_DAILY_STUDY_LIMIT_MINUTES
+  ) {
+    throw new BadRequestException('Study durations cannot exceed 1,440 minutes (24 hours)');
   }
 
   if (

@@ -4,11 +4,6 @@ const NEW_ASSIGNMENT_ID = 'new-assignment';
 
 export class UnauthorizedError extends Error {}
 
-export interface SessionTimes {
-  start: string;
-  end: string;
-}
-
 export interface GeneratedPlan {
   sessions: SuggestedSession[];
   unplaced: Array<{ title: string; remainingMinutes: number }>;
@@ -67,9 +62,20 @@ async function requestPlan(
   return data;
 }
 
-export async function generateSessions(assignment: NewAssignment): Promise<SessionTimes[]> {
+export async function generateSessions(assignment: NewAssignment): Promise<GeneratedPlan> {
   const plan = await requestPlan([{ ...assignment, id: NEW_ASSIGNMENT_ID }]);
-  return plan.sessions.map(({ start, end }) => ({ start, end }));
+
+  return {
+    sessions: plan.sessions.map(({ start, end }) => ({
+      title: assignment.title,
+      start,
+      end,
+    })),
+    unplaced: plan.unplaced.map(({ remainingMinutes }) => ({
+      title: assignment.title,
+      remainingMinutes,
+    })),
+  };
 }
 
 export async function generateStudyPlan(

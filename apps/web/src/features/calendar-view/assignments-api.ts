@@ -33,7 +33,10 @@ function checkResponse(response: Response): void {
 }
 
 export async function loadAssignments(): Promise<UpcomingAssignment[]> {
-  const response = await fetch('/api/assignments', { credentials: 'include' });
+  const response = await fetch('/api/assignments', {
+    credentials: 'include',
+    cache: 'no-store',
+  });
   checkResponse(response);
 
   const data: unknown = await response.json();
@@ -83,4 +86,10 @@ export async function deleteAssignment(id: UpcomingAssignment['id']): Promise<vo
     credentials: 'include',
   });
   checkResponse(response);
+
+  // Confirm the database-backed list no longer includes this assignment before updating the UI.
+  const remainingAssignments = await loadAssignments();
+  if (remainingAssignments.some((assignment) => assignment.id === id)) {
+    throw new Error('Assignment deletion was not confirmed');
+  }
 }

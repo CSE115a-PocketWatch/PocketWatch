@@ -16,10 +16,9 @@ import {
   type GeneratedPlan,
 } from '../schedule-api';
 
-export type DashboardView = 'dashboard' | 'assignments' | 'calendar';
+export type DashboardView = 'assignments' | 'calendar';
 
 interface ConnectedDashboardProps {
-  userName?: string;
   view?: DashboardView;
   onUnauthorized?: () => void;
 }
@@ -27,8 +26,7 @@ interface ConnectedDashboardProps {
 type LoadStatus = 'loading' | 'ready' | 'error';
 
 export default function ConnectedDashboard({
-  userName,
-  view = 'dashboard',
+  view = 'calendar',
   onUnauthorized,
 }: ConnectedDashboardProps) {
   const router = useRouter();
@@ -93,9 +91,6 @@ export default function ConnectedDashboard({
     }
   }
 
-  function handleOpenCalendar() {
-    router.push('/calendar');
-  }
   function handleGeneratePlan(
     currentAssignments: UpcomingAssignment[],
   ): Promise<GeneratedPlan> {
@@ -115,14 +110,12 @@ export default function ConnectedDashboard({
 
   return (
     <CalendarDashboard
-      userName={userName}
       view={view}
       initialAssignments={assignments}
       onCreateAssignment={handleCreate}
       onUpdateAssignment={handleUpdate}
       onDeleteAssignment={handleDelete}
       onGeneratePlan={handleGeneratePlan}
-      onOpenCalendar={handleOpenCalendar}
       onUnauthorized={handleUnauthorized}
     />
   );
