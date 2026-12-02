@@ -243,3 +243,179 @@ test('assignment-crud-1 returns 401 without a valid session', async () => {
     assert.equal(calls.findMany.length, 0);
   });
 });
+
+test('assignment-create-tests-1 accepts exact title and description length limits', async () => {
+  await withApi(async ({ create }) => {
+    // Values exactly at the limits should still be accepted.
+    const title = 'T'.repeat(200);
+    const description = 'D'.repeat(2000);
+
+    const response = await create({ ...essay, title, description });
+
+    assert.equal(response.status, 201);
+    const body = await response.json();
+
+    assert.equal(body.title, title);
+    assert.equal(body.description, description);
+    assert.equal(AssignmentSchema.safeParse(body).success, true);
+  });
+});
+
+test('assignment-create-tests-1 accepts minimum and maximum work estimates', async () => {
+  await withApi(async ({ create, records }) => {
+    // Check both ends of the allowed range, not only values in the middle.
+    for (const estimatedMinutes of [1, 10_000]) {
+      const response = await create({ ...essay, estimatedMinutes });
+
+      assert.equal(response.status, 201);
+      assert.equal((await response.json()).estimatedMinutes, estimatedMinutes);
+    }
+
+    assert.equal(records.length, 2);
+  });
+});
+
+test('assignment-create-tests-1 accepts leap days and rejects impossible dates', async () => {
+  await withApi(async ({ create, records, calls }) => {
+    // 2032 is a leap year, so February 29 is a real date.
+    const valid = await create({
+      ...essay,
+      deadline: '2032-02-29T12:00:00Z',
+    });
+
+    assert.equal(valid.status, 201);
+    assert.equal((await valid.json()).deadline, '2032-02-29T12:00:00.000Z');
+
+    const before = structuredClone(records);
+    const createCount = calls.create.length;
+
+    // Invalid dates must be rejected rather than moved into the next month.
+    for (const deadline of [
+      '2030-02-29T12:00:00Z',
+      '2030-02-30T12:00:00Z',
+      '2030-04-31T12:00:00Z',
+    ]) {
+      const response = await create({ ...essay, deadline });
+
+      assert.equal(response.status, 400, deadline);
+    }
+
+    assert.deepEqual(records, before);
+    assert.equal(calls.create.length, createCount);
+  });
+});
+
+test('assignment-create-tests-1 rejects missing estimates and incorrect required-field types', async () => {
+  await withApi(async ({ create, records, calls }) => {
+    // JSON omits undefined properties, so this request has no estimate field.
+    const invalidBodies = [
+      { ...essay, estimatedMinutes: undefined },
+      { ...essay, title: 42 },
+      { ...essay, title: null },
+      { ...essay, deadline: 42 },
+      { ...essay, deadline: null },
+      { ...essay, estimatedMinutes: null },
+      { ...essay, estimatedMinutes: true },
+      { ...essay, estimatedMinutes: -1 },
+    ];
+
+    for (const body of invalidBodies) {
+      const response = await create(body);
+
+      assert.equal(response.status, 400, JSON.stringify(body));
+    }
+
+    // Rejected requests should never reach the database create method.
+    assert.equal(calls.create.length, 0);
+    assert.equal(records.length, 0);
+  });
+});
+
+test('assignment-create-tests-1 accepts null descriptions and trims description whitespace', async () => {
+  await withApi(async ({ create, records }) => {
+    const nullResponse = await create({ ...essay, description: null });
+
+    assert.equal(nullResponse.status, 201);
+    assert.equal((await nullResponse.json()).description, null);
+
+    const trimmedResponse = await create({
+      ...essay,
+      description: '  Read chapters 3 to 5  ',
+    });
+
+    assert.equal(trimmedResponse.status, 201);
+    assert.equal((await trimmedResponse.json()).description, 'Read chapters 3 to 5');
+
+    // Check the stored values as well as the response values.
+    assert.equal(records[0].description, null);
+    assert.equal(records[1].description, 'Read chapters 3 to 5');
+  });
+});
+
+test('assignment-create-tests-1 identifies invalid fields without changing existing records', async () => {
+  await withApi(async ({ create, records, calls }) => {
+    // Save valid work first so we can prove invalid requests leave it alone.
+    const saved = await create(essay);
+    assert.equal(saved.status, 201);
+
+    const before = structuredClone(records);
+    const createCount = calls.create.length;
+
+    const invalidCases = [
+      { field: 'title', value: '' },
+      { field: 'description', value: 'D'.repeat(2001) },
+      { field: 'deadline', value: 'not-a-date' },
+      { field: 'estimatedMinutes', value: 0 },
+      { field: 'priority', value: 'urgent' },
+    ];
+
+    for (const { field, value } of invalidCases) {
+      const response = await create({ ...essay, [field]: value });
+
+      assert.equal(response.status, 400, field);
+      const body = await response.json();
+
+      assert.equal(body.message, 'Invalid assignment');
+      assert.ok(Array.isArray(body.issues));
+      assert.ok(
+        body.issues.some((issue) => issue.path[0] === field),
+        `Expected a validation issue for ${field}`,
+      );
+    }
+
+    assert.equal(calls.create.length, createCount);
+    assert.deepEqual(records, before);
+  });
+});
+
+test('assignment-create-tests-1 preserves separate assignments with the same title', async () => {
+  await withApi(async ({ create, list, records }) => {
+    // Matching titles are allowed; each assignment should get its own ID.
+    const firstResponse = await create({ ...essay, estimatedMinutes: 60 });
+    const secondResponse = await create({ ...essay, estimatedMinutes: 120 });
+
+    assert.equal(firstResponse.status, 201);
+    assert.equal(secondResponse.status, 201);
+
+    const first = await firstResponse.json();
+    const second = await secondResponse.json();
+
+    assert.notEqual(first.id, second.id);
+    assert.equal(first.title, second.title);
+
+    const listResponse = await list();
+    assert.equal(listResponse.status, 200);
+
+    const assignments = await listResponse.json();
+
+    assert.equal(assignments.length, 2);
+    assert.equal(records.length, 2);
+
+    // Look up by ID so this test doesn't depend on listing order.
+    for (const created of [first, second]) {
+      const retrieved = assignments.find((item) => item.id === created.id);
+
+      assert.deepEqual(retrieved, created);
+    }
+  });
+});
