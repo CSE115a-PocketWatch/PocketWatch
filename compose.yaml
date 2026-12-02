@@ -1,4 +1,3 @@
-
 services:
   web:
     build:
@@ -9,6 +8,7 @@ services:
     environment:
       - NODE_ENV=development
       - WATCHPACK_POLLING=true
+      - API_BASE_URL=http://api:3001
     volumes:
       - .:/app
       - /app/node_modules
@@ -24,12 +24,39 @@ services:
     command: pnpm --filter @pocket-watch/api dev
     ports:
       - "3001:3001"
+    env_file:
+      - path: ./apps/api/.env
+        required: false
     environment:
       - NODE_ENV=development
+      - DATABASE_URL=postgresql://pocketwatch:pocketwatch@db:5432/pocketwatch?schema=public
+      - FRONTEND_URL=http://localhost:3000
     volumes:
       - .:/app
       - /app/node_modules
       - /app/apps/web/node_modules
       - /app/apps/api/node_modules
       - /app/packages/contracts/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
 
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pocketwatch
+      POSTGRES_USER: pocketwatch
+      POSTGRES_PASSWORD: pocketwatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - pocketwatch-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pocketwatch -d pocketwatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pocketwatch-db:

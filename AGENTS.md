@@ -44,6 +44,18 @@ Run lint and tests before calling a task done.
 - Small PRs tied to one user story task; reference the task in the PR title.
 - Never push directly to `main`.
 
+### Course sprint task workflow
+
+For course sprint work, follow the spec-first process in the [CSE 115A sprint task specifications](https://github.com/scottyUX/Software-engineering-in-the-age-of-ai/blob/main/resources/cse115a-sprint-task-specifications.md):
+
+- Each sprint task is a distinct, observable user-facing slice estimated at 2 or more hours and small enough for one person to finish within 2 to 3 days including review. Use each task ID once across the team's repository, and own two different tasks per sprint.
+- Before implementation, create docs/tasks/sprint-N/<task-id>.md. Include front matter for id, story, sprint, assignee, and estimate_hours, followed in order by Description, Specs, Requirements, and numbered, pass/fail Acceptance criteria. State scope, out-of-scope behavior, edge cases, constraints, and every interface the tests touch.
+- Start a task branch from an up-to-date main named task/<task-id>. The first commit contains only the task file and is named <task-id>: task spec. Tag it <task-id>-base and push the branch and tag before writing implementation code. Never amend, rebase, or force-push the tagged spec commit.
+- The spec-only base commit message is <task-id>: task spec. Later implementation commits follow the Commit messages format below and stay scoped to that task.
+- Implement and test on that branch. Add at least one committed test for every acceptance criterion; start every task test name with the task ID. Do not weaken tests to make implementation pass.
+- Open one reviewed PR per task, titled <task-id>: <title>. Its docs/tasks/ changes contain only that task file. Confirm the spec is the branch's first commit and merge only after task and existing tests pass.
+- After merge, tag the merge commit <task-id>-done and push the tag before submitting in Repo Metrics. Never move a base tag that belongs to someone else's task ID.
+
 ### Commit messages
 
 Format: `<type>(<scope>): <summary>`

@@ -1,25 +1,31 @@
 'use client';
 
 import { useRef, useState, useSyncExternalStore } from 'react';
-import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
+import AssignmentForm from './AssignmentForm';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
 import SuggestedSessionsBanner from './SuggestedSessionsBanner';
 import UpcomingTasks from './UpcomingTasks';
 import WeekGrid from './WeekGrid';
-import { generateSessions, UnauthorizedError, type SessionTimes } from '../schedule-api';
+import {
+  generateSessions,
+  UnauthorizedError,
+  type GeneratedPlan,
+  type SessionTimes,
+} from '../schedule-api';
 import type { NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
 import { formatWeekRange, getWeekStart } from '../week';
 
 const NO_FREE_TIME_ERROR =
   "Can't generate work sessions: there isn't enough free time before the due date.";
-const SIGN_IN_ERROR = 'Sign in with Google to generate work sessions.';
-const GENERATE_ERROR = "Couldn't generate work sessions. Please try again.";
+const GENERATE_ERROR = "Couldn't generate work sessions. The assignment was saved.";
+
+type DashboardView = 'dashboard' | 'assignments' | 'calendar';
 
 interface CalendarDashboardProps {
   userName?: string;
   today?: Date;
+  view?: DashboardView;
   initialAssignments?: UpcomingAssignment[];
-  // Can return the saved assignment (with its id from the database).
   onCreateAssignment?: (
     assignment: NewAssignment,
   ) => Promise<UpcomingAssignment | void> | UpcomingAssignment | void;
@@ -28,10 +34,11 @@ interface CalendarDashboardProps {
     assignment: NewAssignment,
   ) => Promise<void> | void;
   onDeleteAssignment?: (id: UpcomingAssignment['id']) => Promise<void> | void;
+  onGeneratePlan?: (assignments: UpcomingAssignment[]) => Promise<GeneratedPlan>;
+  onUnauthorized?: () => void;
+  onOpenCalendar?: () => void;
 }
 
-// The page is prerendered at build time, so the current date is read only in
-// the browser. Otherwise the week label would show the week of the build.
 const subscribeToNothing = () => () => {};
 const getStartOfToday = () => new Date().setHours(0, 0, 0, 0);
 const getServerStartOfToday = () => null;
@@ -39,10 +46,14 @@ const getServerStartOfToday = () => null;
 export default function CalendarDashboard({
   userName = 'User',
   today,
+  view = 'dashboard',
   initialAssignments = [],
   onCreateAssignment,
   onUpdateAssignment,
   onDeleteAssignment,
+  onGeneratePlan,
+  onUnauthorized,
+  onOpenCalendar,
 }: CalendarDashboardProps) {
   const browserToday = useSyncExternalStore(
     subscribeToNothing,
@@ -55,47 +66,52 @@ export default function CalendarDashboard({
   const [assignmentToEdit, setAssignmentToEdit] = useState<UpcomingAssignment | null>(null);
   const [assignmentToDelete, setAssignmentToDelete] = useState<UpcomingAssignment | null>(null);
   const [suggestedSessions, setSuggestedSessions] = useState<SuggestedSession[]>([]);
-  // Gives an id to assignments that weren't saved to the database.
+  const [unplaced, setUnplaced] = useState<GeneratedPlan['unplaced']>([]);
+  const [scheduleMessage, setScheduleMessage] = useState('');
+  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
+  const [weekOffset, setWeekOffset] = useState(0);
   const nextLocalId = useRef(1);
 
   const currentDate = today ?? (browserToday === null ? null : new Date(browserToday));
+  const displayedDate = currentDate ? new Date(currentDate.getTime()) : null;
+  if (displayedDate) {
+    displayedDate.setDate(displayedDate.getDate() + weekOffset * 7);
+  }
 
-  // Adds a new assignment to the list. If saving fails, the form shows an error.
-  async function handleCreateAssignment(assignment: NewAssignment) {
-    const result = onCreateAssignment?.(assignment);
-    // Waits only if the save is async (like the API call).
-    const saved = result instanceof Promise ? await result : result;
-
-    let newAssignment: UpcomingAssignment;
-    if (saved) {
-      newAssignment = saved;
-    } else {
-      newAssignment = { ...assignment, id: `local-${nextLocalId.current}` };
-      nextLocalId.current += 1;
-    }
+  async function handleCreateAssignment(assignment: NewAssignment): Promise<void> {
+    const saved = await onCreateAssignment?.(assignment);
+    const newAssignment =
+      saved ?? { ...assignment, id: 'local-' + String(nextLocalId.current++) };
 
     setAssignments((current) => [...current, newAssignment]);
     setIsFormOpen(false);
   }
 
-  // Generates sessions before adding the assignment. If none can be generated,
-  // the form shows why and stays open, and nothing is added.
   async function handleGenerateSessions(assignment: NewAssignment) {
-    let sessionTimes: SessionTimes[];
+    setScheduleMessage('');
+    setSuggestedSessions([]);
+    setUnplaced([]);
 
+    await handleCreateAssignment(assignment);
+
+    let sessionTimes: SessionTimes[];
     try {
       sessionTimes = await generateSessions(assignment);
     } catch (error) {
-      throw new AssignmentFormError(
-        error instanceof UnauthorizedError ? SIGN_IN_ERROR : GENERATE_ERROR,
-      );
+      if (error instanceof UnauthorizedError) {
+        onUnauthorized?.();
+        setScheduleMessage('Please sign in again to generate a plan.');
+      } else {
+        setScheduleMessage(GENERATE_ERROR);
+      }
+      return;
     }
 
     if (sessionTimes.length === 0) {
-      throw new AssignmentFormError(NO_FREE_TIME_ERROR);
+      setScheduleMessage(NO_FREE_TIME_ERROR);
+      return;
     }
 
-    await handleCreateAssignment(assignment);
     setSuggestedSessions(
       sessionTimes
         .map((times) => ({ ...times, title: assignment.title }))
@@ -103,8 +119,37 @@ export default function CalendarDashboard({
     );
   }
 
-  // If onUpdateAssignment throws, the form shows an error and the
-  // assignment keeps its old values.
+  async function handleGeneratePlan() {
+    if (!onGeneratePlan || assignments.length === 0) {
+      return;
+    }
+
+    setIsGeneratingPlan(true);
+    setScheduleMessage('');
+    setSuggestedSessions([]);
+    setUnplaced([]);
+
+    try {
+      const plan = await onGeneratePlan(assignments);
+      setSuggestedSessions(plan.sessions);
+      setUnplaced(plan.unplaced);
+      if (plan.sessions.length === 0) {
+        setScheduleMessage('No study sessions fit before the saved assignment deadlines.');
+      }
+    } catch (error) {
+      if (error instanceof UnauthorizedError) {
+        onUnauthorized?.();
+        setScheduleMessage('Please sign in again to generate a plan.');
+      } else {
+        setScheduleMessage(
+          "Couldn't generate the study plan. Check your calendar connection and try again.",
+        );
+      }
+    } finally {
+      setIsGeneratingPlan(false);
+    }
+  }
+
   async function handleUpdateAssignment(id: UpcomingAssignment['id'], changes: NewAssignment) {
     await onUpdateAssignment?.(id, changes);
     setAssignments((current) =>
@@ -115,35 +160,84 @@ export default function CalendarDashboard({
     setAssignmentToEdit(null);
   }
 
-  // If onDeleteAssignment throws, the dialog shows an error and the
-  // assignment stays in the list.
   async function handleConfirmDelete(id: UpcomingAssignment['id']) {
     await onDeleteAssignment?.(id);
     setAssignments((current) => current.filter((assignment) => assignment.id !== id));
     setAssignmentToDelete(null);
   }
 
-  return (
-    <div className="dashboard">
-      <header className="dashboard-header">
-        <h1 className="dashboard-greeting">Hello, {userName}!</h1>
+  function dismissPlan() {
+    setSuggestedSessions([]);
+    setUnplaced([]);
+    setScheduleMessage('');
+  }
 
-        {suggestedSessions.length > 0 ? (
+  return (
+    <div className={'dashboard dashboard--' + view}>
+      <header className="dashboard-header">
+        <h1 className="dashboard-greeting">
+          {view === 'assignments'
+            ? 'Assignments'
+            : view === 'calendar'
+              ? 'Study calendar'
+              : 'Hello, ' + userName + '!'}
+        </h1>
+
+        {suggestedSessions.length > 0 && view !== 'assignments' ? (
           <SuggestedSessionsBanner
             sessions={suggestedSessions}
-            onDismiss={() => setSuggestedSessions([])}
+            unplaced={unplaced}
+            onDismiss={dismissPlan}
           />
-        ) : (
-          <>
-            <p className="dashboard-week-range">
-              {currentDate ? formatWeekRange(currentDate) : ''}
-            </p>
+        ) : view !== 'assignments' ? (
+          <p className="dashboard-week-range">
+            {displayedDate ? formatWeekRange(displayedDate) : ''}
+          </p>
+        ) : null}
 
-            <button type="button" className="dashboard-edit-view">
+        <div className="dashboard-header-actions">
+          {scheduleMessage && (
+            <p role="status" className="dashboard-schedule-message">
+              {scheduleMessage}
+            </p>
+          )}
+          {view === 'calendar' && (
+            <button
+              type="button"
+              className="dashboard-generate-plan"
+              onClick={handleGeneratePlan}
+              disabled={isGeneratingPlan || assignments.length === 0}
+            >
+              {isGeneratingPlan ? 'Generating…' : 'Generate study plan'}
+            </button>
+          )}
+          {view === 'dashboard' && suggestedSessions.length === 0 && (
+            <button type="button" className="dashboard-edit-view" onClick={onOpenCalendar}>
               Edit View
             </button>
-          </>
-        )}
+          )}
+          {view !== 'assignments' && (
+            <div className="dashboard-week-controls" aria-label="Calendar week navigation">
+              <button
+                type="button"
+                aria-label="Previous week"
+                onClick={() => setWeekOffset((offset) => offset - 1)}
+              >
+                ‹
+              </button>
+              <button type="button" onClick={() => setWeekOffset(0)}>
+                Today
+              </button>
+              <button
+                type="button"
+                aria-label="Next week"
+                onClick={() => setWeekOffset((offset) => offset + 1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       <UpcomingTasks
@@ -155,7 +249,7 @@ export default function CalendarDashboard({
 
       <main className="dashboard-calendar">
         <WeekGrid
-          weekStart={currentDate ? getWeekStart(currentDate) : null}
+          weekStart={displayedDate ? getWeekStart(displayedDate) : null}
           sessions={suggestedSessions}
         />
       </main>
@@ -174,8 +268,11 @@ export default function CalendarDashboard({
             }}
           >
             <AssignmentForm
-              onSubmit={handleGenerateSessions}
+              onSubmit={
+                view === 'assignments' ? handleCreateAssignment : handleGenerateSessions
+              }
               onCancel={() => setIsFormOpen(false)}
+              submitLabel={view === 'assignments' ? 'Save assignment' : 'Generate work sessions'}
             />
           </div>
         </div>

@@ -18,8 +18,8 @@
   grid-template-areas:
     'header header'
     'sidebar calendar';
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
   background: var(--surface);
   color: var(--text);
   /* --font-nata-sans is set by app/dashboard/layout.tsx. */
@@ -517,4 +517,129 @@
   background: #d8b4e2;
   color: var(--text);
   font-size: 11px;
+}
+
+.dashboard-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dashboard-week-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashboard-week-controls button,
+.dashboard-generate-plan {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--grid-line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dashboard-generate-plan {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.dashboard-generate-plan:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dashboard-schedule-message {
+  max-width: 300px;
+  margin: 0;
+  color: var(--error);
+  font-size: 12px;
+  text-align: right;
+}
+
+.dashboard--assignments {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'header'
+    'sidebar';
+}
+
+.dashboard--assignments .dashboard-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.dashboard--assignments .upcoming-tasks {
+  margin: 0 24px 24px;
+  border-radius: 12px;
+}
+
+.dashboard--assignments .dashboard-calendar {
+  display: none;
+}
+
+.suggested-sessions-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggested-sessions-warning {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(180px, auto) minmax(420px, 1fr);
+    grid-template-areas:
+      'header'
+      'sidebar'
+      'calendar';
+    height: auto;
+    min-height: calc(100dvh - 56px);
+  }
+
+  .dashboard-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .dashboard-week-range,
+  .suggested-sessions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .dashboard-header-actions {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+
+  .dashboard-schedule-message {
+    text-align: left;
+  }
+
+  .dashboard-calendar {
+    min-width: 0;
+    padding: 0 12px 20px;
+  }
+
+  .dashboard--assignments {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'header'
+      'sidebar';
+  }
+
+  .dashboard--assignments .upcoming-tasks {
+    margin: 0 12px 20px;
+  }
 }

@@ -8,23 +8,33 @@ import {
   createAssignment,
   deleteAssignment,
   loadAssignments,
-  UnauthorizedError,
+  UnauthorizedError as AssignmentUnauthorizedError,
+  updateAssignment,
 } from '../assignments-api';
+import {
+  generateStudyPlan,
+  type GeneratedPlan,
+} from '../schedule-api';
+
+export type DashboardView = 'dashboard' | 'assignments' | 'calendar';
 
 interface ConnectedDashboardProps {
   userName?: string;
-  // Runs when the user isn't signed in. Goes to the login page by default.
+  view?: DashboardView;
   onUnauthorized?: () => void;
 }
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
-export default function ConnectedDashboard({ userName, onUnauthorized }: ConnectedDashboardProps) {
+export default function ConnectedDashboard({
+  userName,
+  view = 'dashboard',
+  onUnauthorized,
+}: ConnectedDashboardProps) {
   const router = useRouter();
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [assignments, setAssignments] = useState<UpcomingAssignment[]>([]);
 
-  // Sends the user to the login page.
   function handleUnauthorized() {
     if (onUnauthorized) {
       onUnauthorized();
@@ -33,7 +43,6 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
     }
   }
 
-  // Loads the user's assignments when the page opens.
   useEffect(() => {
     loadAssignments()
       .then((loaded) => {
@@ -41,7 +50,7 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
         setStatus('ready');
       })
       .catch((error: unknown) => {
-        if (error instanceof UnauthorizedError) {
+        if (error instanceof AssignmentUnauthorizedError) {
           handleUnauthorized();
         } else {
           setStatus('error');
@@ -51,31 +60,47 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Saves a new assignment. If it fails, the form shows an error.
   async function handleCreate(assignment: NewAssignment) {
     try {
       return await createAssignment(assignment);
     } catch (error) {
-      if (error instanceof UnauthorizedError) {
+      if (error instanceof AssignmentUnauthorizedError) {
         handleUnauthorized();
       }
       throw error;
     }
   }
 
-  // Deletes an assignment. If it fails, the delete dialog shows an error.
+  async function handleUpdate(id: UpcomingAssignment['id'], assignment: NewAssignment) {
+    try {
+      await updateAssignment(id, assignment);
+    } catch (error) {
+      if (error instanceof AssignmentUnauthorizedError) {
+        handleUnauthorized();
+      }
+      throw error;
+    }
+  }
+
   async function handleDelete(id: UpcomingAssignment['id']) {
     try {
       await deleteAssignment(id);
     } catch (error) {
-      if (error instanceof UnauthorizedError) {
+      if (error instanceof AssignmentUnauthorizedError) {
         handleUnauthorized();
       }
       throw error;
     }
   }
 
-  // Shows the dashboard only after the assignments have loaded.
+  function handleOpenCalendar() {
+    router.push('/calendar');
+  }
+  function handleGeneratePlan(
+    currentAssignments: UpcomingAssignment[],
+  ): Promise<GeneratedPlan> {
+    return generateStudyPlan(currentAssignments);
+  }
   if (status === 'loading') {
     return <p className="dashboard-status">Loading assignments…</p>;
   }
@@ -83,7 +108,7 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
   if (status === 'error') {
     return (
       <p role="alert" className="form-error">
-        Couldn&apos;t load your assignments. Please refresh and try again.
+        Couldn't load your assignments. Please refresh and try again.
       </p>
     );
   }
@@ -91,9 +116,14 @@ export default function ConnectedDashboard({ userName, onUnauthorized }: Connect
   return (
     <CalendarDashboard
       userName={userName}
+      view={view}
       initialAssignments={assignments}
       onCreateAssignment={handleCreate}
+      onUpdateAssignment={handleUpdate}
       onDeleteAssignment={handleDelete}
+      onGeneratePlan={handleGeneratePlan}
+      onOpenCalendar={handleOpenCalendar}
+      onUnauthorized={handleUnauthorized}
     />
   );
 }

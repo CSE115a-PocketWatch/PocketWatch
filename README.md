@@ -11,27 +11,17 @@ PocketWatch is currently in active development.
 
 ### Implemented
 
-- pnpm monorepo configuration
-- Next.js frontend with React and TypeScript
-- NestJS backend with TypeScript
-- Frontend and backend development servers
-- ESLint and Prettier configuration
-- Initial GitHub Actions CI configuration
-- GitHub branch protection with required backend status checks
+- Google OAuth sign-in and cookie-backed sessions.
+- Persistent assignment creation, editing, and deletion.
+- Student availability and study-limit preferences, used by schedule generation.
+- Draft study plans based on Google Calendar busy times and saved preferences.
+- Dashboard, assignments, calendar, and preferences pages with shared navigation.
+- PostgreSQL persistence through Prisma and shared Zod contracts.
 
-### Planned
+### Still in progress
 
-- User authentication
-- Assignment and deadline management
-- Study availability preferences
-- Automatic study-session generation
-- Schedule preview and manual editing
-- Google Calendar OAuth 2.0 integration
-- Google Calendar event synchronization
-- PostgreSQL database with Prisma
-- Shared API contracts using Zod
-- Frontend GitHub Actions CI checks
-
+- Editing, saving, and exporting generated study sessions to Google Calendar.
+- Frontend checks in GitHub Actions.
 ## Technology Stack
 
 | Layer | Technology |
@@ -39,9 +29,9 @@ PocketWatch is currently in active development.
 | Frontend | Next.js, React, TypeScript |
 | Styling | Tailwind CSS |
 | Backend | NestJS, Node.js, TypeScript |
-| Database (planned) | PostgreSQL, Prisma |
-| Shared Contracts (planned) | TypeScript, Zod |
-| Calendar Integration (planned) | Google Calendar API, OAuth 2.0 |
+| Database | PostgreSQL, Prisma |
+| Shared Contracts | TypeScript, Zod |
+| Calendar Integration | Google Calendar API, OAuth 2.0 |
 | Package Management | pnpm Workspaces |
 | Version Control | Git, GitHub |
 | Code Quality | ESLint, Prettier |
@@ -171,11 +161,31 @@ The NestJS backend runs at:
 
 http://localhost:3001
 
-Both applications can run simultaneously in separate terminals.
+For the fastest local setup, copy the API example environment, fill in the Google OAuth values, start PostgreSQL, then run both apps:
 
+```bash
+cp apps/api/.env.example apps/api/.env
+# Set Google OAuth values and TOKEN_ENCRYPTION_KEY in apps/api/.env
+pnpm db:up
+pnpm db:migrate
+pnpm dev
+```
+
+The individual `pnpm dev:web` and `pnpm dev:api` commands remain available when you want separate terminals.
+
+## Application Routes
+
+| Page | Path |
+| --- | --- |
+| Dashboard | /dashboard (also shown at /) |
+| Assignments | /assignments |
+| Calendar and draft study plans | /calendar |
+| Profile and preferences | /profile/preferences |
 ## Development Commands
 
 Run commands from the repository root unless otherwise specified.
+
+Root convenience commands include pnpm dev, pnpm db:up, pnpm db:down, and pnpm db:migrate.
 
 | Command | Description |
 | --- | --- |
@@ -601,6 +611,7 @@ PocketWatch supports local development using Docker Compose.
 - Docker Desktop installed and running
 - WSL2 integration enabled (Windows users)
 
+Create apps/api/.env from apps/api/.env.example before starting and fill in the Google OAuth client ID, client secret, and encryption key.
 ### Running PocketWatch
 
 From the repository root, run:
@@ -609,10 +620,13 @@ From the repository root, run:
 docker compose up --build
 ```
 
-This builds and starts two containers:
+This builds and starts the frontend, backend, and PostgreSQL containers:
+
+After startup, apply the database migrations once with: docker compose exec api pnpm db:migrate
 
 - **Frontend (Next.js):** http://localhost:3000
 - **Backend (NestJS):** http://localhost:3001
+- **Database (PostgreSQL):** localhost:5432
 
 Both services run in development mode with source code mounted into the containers.
 
