@@ -1,9 +1,7 @@
 import type { NewAssignment, UpcomingAssignment } from './types';
 
-// Used when the user isn't signed in, so we can send them to the login page.
 export class UnauthorizedError extends Error {}
 
-// Makes sure the assignment has the fields we need, and keeps only those.
 function toAssignment(data: unknown): UpcomingAssignment {
   const value = data as Partial<UpcomingAssignment>;
 
@@ -24,7 +22,6 @@ function toAssignment(data: unknown): UpcomingAssignment {
   };
 }
 
-// Throws an error if the request didn't work.
 function checkResponse(response: Response): void {
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -35,9 +32,11 @@ function checkResponse(response: Response): void {
   }
 }
 
-// Gets all of the user's assignments.
 export async function loadAssignments(): Promise<UpcomingAssignment[]> {
-  const response = await fetch('/api/assignments', { credentials: 'include' });
+  const response = await fetch('/api/assignments', {
+    credentials: 'include',
+    cache: 'no-store',
+  });
   checkResponse(response);
 
   const data: unknown = await response.json();
@@ -48,7 +47,6 @@ export async function loadAssignments(): Promise<UpcomingAssignment[]> {
   return data.map(toAssignment);
 }
 
-// Saves a new assignment and returns it with its new id.
 export async function createAssignment(assignment: NewAssignment): Promise<UpcomingAssignment> {
   const response = await fetch('/api/assignments', {
     method: 'POST',
@@ -65,11 +63,33 @@ export async function createAssignment(assignment: NewAssignment): Promise<Upcom
   return toAssignment(await response.json());
 }
 
-// Deletes an assignment.
+export async function updateAssignment(
+  id: UpcomingAssignment['id'],
+  assignment: NewAssignment,
+): Promise<void> {
+  const response = await fetch(`/api/assignments/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: assignment.title,
+      deadline: assignment.deadline,
+      estimatedMinutes: assignment.estimatedMinutes,
+    }),
+  });
+  checkResponse(response);
+}
+
 export async function deleteAssignment(id: UpcomingAssignment['id']): Promise<void> {
   const response = await fetch(`/api/assignments/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     credentials: 'include',
   });
   checkResponse(response);
+
+  // Confirm the database-backed list no longer includes this assignment before updating the UI.
+  const remainingAssignments = await loadAssignments();
+  if (remainingAssignments.some((assignment) => assignment.id === id)) {
+    throw new Error('Assignment deletion was not confirmed');
+  }
 }

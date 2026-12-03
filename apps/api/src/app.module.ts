@@ -24,7 +24,7 @@ import { PreferencesModule } from './preferences/preferences.module.js';
     SchedulingModule,
     // Assignments to be completed
     AssignmentsModule,
-    // Study preferences (GET and PUT /preferences)
+    // Student availability, study limits, and saved preferences.
     PreferencesModule,
   ],
   controllers: [],

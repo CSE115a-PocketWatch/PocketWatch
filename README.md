@@ -1,4 +1,4 @@
-
+﻿
 # PocketWatch
 
 PocketWatch is a web application that helps students organize assignments, manage study availability, and plan study sessions around their schedules.
@@ -11,27 +11,17 @@ PocketWatch is currently in active development.
 
 ### Implemented
 
-- pnpm monorepo configuration
-- Next.js frontend with React and TypeScript
-- NestJS backend with TypeScript
-- Frontend and backend development servers
-- ESLint and Prettier configuration
-- Initial GitHub Actions CI configuration
-- GitHub branch protection with required backend status checks
+- Google OAuth sign-in and cookie-backed sessions.
+- Persistent assignment creation, editing, and deletion.
+- Student availability and study-limit preferences, used by schedule generation.
+- Draft study plans based on Google Calendar busy times and saved preferences.
+- Shared navigation between assignments, calendar, and preferences; the homepage displays the calendar, and the legacy dashboard route redirects to it.
+- PostgreSQL persistence through Prisma and shared Zod contracts.
 
-### Planned
+### Still in progress
 
-- User authentication
-- Assignment and deadline management
-- Study availability preferences
-- Automatic study-session generation
-- Schedule preview and manual editing
-- Google Calendar OAuth 2.0 integration
-- Google Calendar event synchronization
-- PostgreSQL database with Prisma
-- Shared API contracts using Zod
-- Frontend GitHub Actions CI checks
-
+- Editing, saving, and exporting generated study sessions to Google Calendar.
+- Frontend checks in GitHub Actions.
 ## Technology Stack
 
 | Layer | Technology |
@@ -39,9 +29,9 @@ PocketWatch is currently in active development.
 | Frontend | Next.js, React, TypeScript |
 | Styling | Tailwind CSS |
 | Backend | NestJS, Node.js, TypeScript |
-| Database (planned) | PostgreSQL, Prisma |
-| Shared Contracts (planned) | TypeScript, Zod |
-| Calendar Integration (planned) | Google Calendar API, OAuth 2.0 |
+| Database | PostgreSQL, Prisma |
+| Shared Contracts | TypeScript, Zod |
+| Calendar Integration | Google Calendar API, OAuth 2.0 |
 | Package Management | pnpm Workspaces |
 | Version Control | Git, GitHub |
 | Code Quality | ESLint, Prettier |
@@ -171,11 +161,33 @@ The NestJS backend runs at:
 
 http://localhost:3001
 
-Both applications can run simultaneously in separate terminals.
+For the fastest local setup, copy the API example environment, fill in the Google OAuth values, start PostgreSQL, then run both apps:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+# Set Google OAuth values and TOKEN_ENCRYPTION_KEY in apps/api/.env
+pnpm db:up
+pnpm db:migrate
+pnpm dev
+```
+
+The individual `pnpm dev:web` and `pnpm dev:api` commands remain available when you want separate terminals.
+
+## Application Routes
+
+| Page | Path |
+| --- | --- |
+| Calendar (home) | / and /calendar |
+| Assignments | /assignments |
+| Preferences | /profile/preferences |
+| Sign in | /login |
+| Legacy dashboard route (redirects to calendar) | /dashboard |
 
 ## Development Commands
 
 Run commands from the repository root unless otherwise specified.
+
+Root convenience commands include pnpm dev, pnpm db:up, pnpm db:down, and pnpm db:migrate.
 
 | Command | Description |
 | --- | --- |
@@ -559,16 +571,16 @@ Do not commit:
 
 Document required variables in example environment files without including real secrets.
 
-## Planned Application Workflow
+## Application Workflow
 
-1. A student creates an account and signs in.
-2. The student adds assignments with deadlines and estimated completion times.
-3. The student configures available study hours and session preferences.
-4. PocketWatch generates a proposed study schedule.
-5. The student reviews and adjusts the suggested sessions.
-6. The student exports approved sessions to Google Calendar.
+1. A student signs in with Google.
+2. The student creates, edits, and deletes assignments with deadlines and estimated completion times.
+3. The student configures weekly availability and a daily study-time limit.
+4. PocketWatch uses saved preferences and Google Calendar busy times to generate draft study sessions.
+5. The student reviews the generated plan in Calendar.
+6. Editing and exporting generated sessions to Google Calendar remain in progress.
 
-This workflow describes the intended MVP, not functionality that is currently implemented.
+Assignment and preference changes persist through the API. Editing, saving, and exporting generated study sessions to Google Calendar remain in progress.
 
 ## Documentation
 
@@ -601,6 +613,7 @@ PocketWatch supports local development using Docker Compose.
 - Docker Desktop installed and running
 - WSL2 integration enabled (Windows users)
 
+Create apps/api/.env from apps/api/.env.example before starting and fill in the Google OAuth client ID, client secret, and encryption key.
 ### Running PocketWatch
 
 From the repository root, run:
@@ -609,10 +622,13 @@ From the repository root, run:
 docker compose up --build
 ```
 
-This builds and starts two containers:
+This builds and starts the frontend, backend, and PostgreSQL containers:
+
+After startup, apply the database migrations once with: docker compose exec api pnpm db:migrate
 
 - **Frontend (Next.js):** http://localhost:3000
 - **Backend (NestJS):** http://localhost:3001
+- **Database (PostgreSQL):** localhost:5433
 
 Both services run in development mode with source code mounted into the containers.
 

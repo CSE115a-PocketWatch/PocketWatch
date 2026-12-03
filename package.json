@@ -4,6 +4,10 @@
   "private": true,
   "packageManager": "pnpm@10.0.0",
   "scripts": {
+    "dev": "pnpm -r --parallel --filter @pocket-watch/web --filter @pocket-watch/api dev",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose stop db",
+    "db:migrate": "pnpm --filter @pocket-watch/api exec prisma migrate deploy",
     "dev:web": "pnpm --filter @pocket-watch/web dev",
     "dev:api": "pnpm --filter @pocket-watch/api dev",
     "build": "pnpm -r --if-present build",

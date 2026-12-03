@@ -6,6 +6,7 @@ import WeekdaySelector from './WeekdaySelector';
 import TimeRangeInput from './TimeRangeInput';
 import {
   DEFAULT_PREFERENCES,
+  MAX_DAILY_STUDY_LIMIT_MINUTES,
   type StudentPreferences,
 } from '../types';
 
@@ -46,6 +47,22 @@ export default function PreferencesForm({
       preferences.sessionLengthMinutes <= 0
     ) {
       setError('Study durations must be greater than zero.');
+      return;
+    }
+
+    if (
+      !Number.isInteger(preferences.dailyStudyLimitMinutes) ||
+      !Number.isInteger(preferences.sessionLengthMinutes)
+    ) {
+      setError('Study durations must be whole numbers.');
+      return;
+    }
+
+    if (
+      preferences.dailyStudyLimitMinutes > MAX_DAILY_STUDY_LIMIT_MINUTES ||
+      preferences.sessionLengthMinutes > MAX_DAILY_STUDY_LIMIT_MINUTES
+    ) {
+      setError('Study durations cannot exceed 1,440 minutes (24 hours).');
       return;
     }
 
@@ -98,6 +115,7 @@ export default function PreferencesForm({
           id="daily-limit"
           type="number"
           min="1"
+          max={MAX_DAILY_STUDY_LIMIT_MINUTES}
           step="1"
           value={
             Number.isNaN(preferences.dailyStudyLimitMinutes)
@@ -121,6 +139,7 @@ export default function PreferencesForm({
           id="session-length"
           type="number"
           min="1"
+          max={MAX_DAILY_STUDY_LIMIT_MINUTES}
           step="1"
           value={
             Number.isNaN(preferences.sessionLengthMinutes)

@@ -5,7 +5,7 @@ import { PreferencesModule } from '../preferences/preferences.module.js';
 import { SchedulingController } from './scheduling.controller.js';
 
 @Module({
-  // SessionGuard (signed-in routes), GoogleCalendarService (busy times), and PreferencesService (saved preferences).
+  // SessionGuard, GoogleCalendarService, and PreferencesService power scheduling routes.
   imports: [AuthModule, GoogleCalendarModule, PreferencesModule],
   controllers: [SchedulingController],
 })

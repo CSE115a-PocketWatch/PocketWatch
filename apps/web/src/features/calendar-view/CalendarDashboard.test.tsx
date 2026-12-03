@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import DashboardPage from '../../app/dashboard/page';
+import CalendarPage from '../../app/calendar/page';
 import CalendarDashboard from './components/CalendarDashboard';
 
 // Wednesday, November 18, 2026 at noon, local time.
@@ -49,7 +49,7 @@ function getListText(name: string) {
     .map((item) => item.textContent);
 }
 
-describe('calendar-view-1: weekly calendar dashboard', () => {
+describe('calendar-view-1: weekly calendar view', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
@@ -64,26 +64,27 @@ describe('calendar-view-1: weekly calendar dashboard', () => {
     vi.unstubAllGlobals();
   });
 
-  it('calendar-view-1: /dashboard renders the header, sidebar, and Mon-Sun day headers', async () => {
-    // The dashboard loads saved assignments first, so answer with an empty list.
+  it('calendar-view-1: /calendar renders the header, sidebar, and Mon-Sun day headers', async () => {
+    // The calendar loads saved assignments first, so answer with an empty list.
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as Response),
     );
-    render(<DashboardPage />);
+    render(<CalendarPage />);
 
     // Wait for the assignments to load before checking the page.
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Hello, User!' }),
+      await screen.findByRole('heading', { level: 1, name: 'Study calendar' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit View' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate study plan' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Upcoming Tasks' })).toBeInTheDocument();
     expect(screen.getByText('No upcoming tasks')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add assignment' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'user profile' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Preferences' })).toHaveAttribute(
       'href',
       '/profile/preferences',
     );
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
     expect(getListText('Days of the week')).toEqual([
       'Mon 16',
       'Tue 17',

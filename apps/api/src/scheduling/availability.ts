@@ -9,7 +9,7 @@ export type Availability = {
   sessionLengthMinutes: number;
 };
 
-// Used until saved study preferences exist: every day 09:00 to 21:00 with 60 minute sessions.
+// Used until saved study preferences exist. Keep these defaults aligned with the preferences form.
 export const DEFAULT_AVAILABILITY: Availability = {
   availableDays: [1, 2, 3, 4, 5, 6, 7],
   startTime: '09:00',

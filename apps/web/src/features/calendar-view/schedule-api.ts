@@ -1,44 +1,49 @@
-import type { NewAssignment } from './types';
+import type { NewAssignment, SuggestedSession, UpcomingAssignment } from './types';
 
-// The assignment isn't saved yet when sessions are generated, so it has no real id.
-// The endpoint only uses the id to match sessions back to the assignment.
 const NEW_ASSIGNMENT_ID = 'new-assignment';
 
-// Thrown when the user isn't signed in with Google (401).
 export class UnauthorizedError extends Error {}
 
-export interface SessionTimes {
-  start: string;
-  end: string;
+export interface GeneratedPlan {
+  sessions: SuggestedSession[];
+  unplaced: Array<{ title: string; remainingMinutes: number }>;
 }
 
-function isSessionTimes(value: unknown): value is SessionTimes {
-  const session = value as Partial<SessionTimes> | null;
+interface ApiPlan {
+  sessions: Array<{ assignmentId: string; start: string; end: string }>;
+  unplaced: Array<{ assignmentId: string; remainingMinutes: number }>;
+}
+
+function isApiPlan(value: unknown): value is ApiPlan {
+  const plan = value as Partial<ApiPlan> | null;
 
   return (
-    typeof session?.start === 'string' &&
-    typeof session.end === 'string' &&
-    !Number.isNaN(Date.parse(session.start)) &&
-    !Number.isNaN(Date.parse(session.end))
+    Array.isArray(plan?.sessions) &&
+    plan.sessions.every(
+      (session) =>
+        typeof session.assignmentId === 'string' &&
+        typeof session.start === 'string' &&
+        typeof session.end === 'string' &&
+        !Number.isNaN(Date.parse(session.start)) &&
+        !Number.isNaN(Date.parse(session.end)),
+    ) &&
+    Array.isArray(plan.unplaced) &&
+    plan.unplaced.every(
+      (item) =>
+        typeof item.assignmentId === 'string' &&
+        typeof item.remainingMinutes === 'number',
+    )
   );
 }
 
-// Asks the scheduler for study sessions before the assignment's deadline.
-// Returns an empty list when no free time fits.
-export async function generateSessions(assignment: NewAssignment): Promise<SessionTimes[]> {
+async function requestPlan(
+  assignments: Array<Pick<UpcomingAssignment, 'id' | 'deadline' | 'estimatedMinutes'>>,
+): Promise<ApiPlan> {
   const response = await fetch('/api/schedule/generate', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      assignments: [
-        {
-          id: NEW_ASSIGNMENT_ID,
-          deadline: assignment.deadline,
-          estimatedMinutes: assignment.estimatedMinutes,
-        },
-      ],
-    }),
+    body: JSON.stringify({ assignments }),
   });
 
   if (response.status === 401) {
@@ -49,12 +54,45 @@ export async function generateSessions(assignment: NewAssignment): Promise<Sessi
     throw new Error(`Generate request failed (${response.status})`);
   }
 
-  const data = (await response.json()) as { sessions?: unknown } | null;
-  const sessions = data?.sessions;
-
-  if (!Array.isArray(sessions) || !sessions.every(isSessionTimes)) {
-    throw new Error('Generate response is missing sessions');
+  const data: unknown = await response.json();
+  if (!isApiPlan(data)) {
+    throw new Error('Generate response is missing sessions or unplaced work');
   }
 
-  return sessions.map(({ start, end }) => ({ start, end }));
+  return data;
+}
+
+export async function generateSessions(assignment: NewAssignment): Promise<GeneratedPlan> {
+  const plan = await requestPlan([{ ...assignment, id: NEW_ASSIGNMENT_ID }]);
+
+  return {
+    sessions: plan.sessions.map(({ start, end }) => ({
+      title: assignment.title,
+      start,
+      end,
+    })),
+    unplaced: plan.unplaced.map(({ remainingMinutes }) => ({
+      title: assignment.title,
+      remainingMinutes,
+    })),
+  };
+}
+
+export async function generateStudyPlan(
+  assignments: UpcomingAssignment[],
+): Promise<GeneratedPlan> {
+  const plan = await requestPlan(assignments);
+  const titleById = new Map(assignments.map((assignment) => [assignment.id, assignment.title]));
+
+  return {
+    sessions: plan.sessions.map(({ assignmentId, start, end }) => ({
+      title: titleById.get(assignmentId) ?? 'Study session',
+      start,
+      end,
+    })),
+    unplaced: plan.unplaced.map(({ assignmentId, remainingMinutes }) => ({
+      title: titleById.get(assignmentId) ?? 'Assignment',
+      remainingMinutes,
+    })),
+  };
 }
