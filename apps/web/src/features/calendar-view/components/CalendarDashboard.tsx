@@ -232,7 +232,12 @@ export default function CalendarDashboard({
           </p>
         )}
 
-        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} />
+        <WeekGrid
+          weekStart={weekStart}
+          sessions={suggestedSessions}
+          busyTimes={busyTimes}
+          today={currentDate}
+        />
       </main>
 
       {isFormOpen && (

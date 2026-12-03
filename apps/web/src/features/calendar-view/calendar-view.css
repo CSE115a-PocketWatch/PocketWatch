@@ -556,3 +556,14 @@
   padding: 6px 12px;
   cursor: pointer;
 }
+
+/* Today's day label and column. Only shown in the week that contains today. */
+.week-grid-today {
+  background: #e6f5f0;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.week-grid-column.week-grid-column-today {
+  background: #f3fbf8;
+}
