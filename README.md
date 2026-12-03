@@ -550,11 +550,62 @@ These settings help maintain code quality and prevent unreviewed changes from en
 
 ### Continuous Deployment
 
-Automated production deployment has not yet been configured.
+Merging a pull request to `main` updates the live app.
 
-GitHub Actions currently provides continuous integration rather than a complete CI/CD deployment pipeline.
+Live site: https://pocket-watch-nine.vercel.app
 
-Deployment configuration will be added once the application hosting strategy is finalized.
+| Part | Host | How it deploys |
+| --- | --- | --- |
+| Website (`apps/web`) | Vercel | Vercel deploys every push to `main` |
+| API (`apps/api`) | Render | The `Deploy API` job in `.github/workflows/ci.yml` |
+| Database | Neon (PostgreSQL) | The `Deploy API` job applies new migrations |
+
+The `Deploy API` job runs only on pushes to `main`, after `Backend Checks` and `Frontend Checks` pass. It applies database migrations, then tells Render to deploy that commit. If the checks or migrations fail, the API isn't deployed.
+
+Vercel doesn't wait for this job, so the website can be a few minutes ahead of the API. Migrations also run before the new API starts, so they must work with the API version that's already live.
+
+#### Hosting Settings
+
+**Render** (web service, root directory left blank):
+
+- Build command: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @pocket-watch/api build`
+- Start command: `pnpm --filter @pocket-watch/api start`
+- Health check path: `/health`
+- Auto-Deploy: off
+
+**Vercel:**
+
+- Root directory: `apps/web`
+- Production branch: `main`
+
+#### Production Environment Variables
+
+Set these in each service's settings. Never commit their values.
+
+| Where | Variable | Value |
+| --- | --- | --- |
+| GitHub Actions secret | `PRODUCTION_DATABASE_URL` | Neon direct (not pooled) connection string |
+| GitHub Actions secret | `RENDER_DEPLOY_HOOK_URL` | Deploy hook URL from the Render service settings |
+| Render | `NODE_ENV` | `production` |
+| Render | `DATABASE_URL` | Neon connection string |
+| Render | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the Google Cloud project |
+| Render | `GOOGLE_CALLBACK_URL` | `https://<website>/api/auth/google/callback` |
+| Render | `FRONTEND_URL` | `https://<website>` |
+| Render | `TOKEN_ENCRYPTION_KEY` | A new key, different from local development |
+| Vercel | `API_BASE_URL` | `https://<api>`, with no slash at the end |
+| Vercel | `DATABASE_URL` | Any placeholder PostgreSQL URL. Installing the workspace needs it, but the website never connects to it |
+
+`API_BASE_URL` is read when the website is built, so redeploy the website after changing it.
+
+The Google callback URL must use the website's domain, not the API's, so the session cookie is set on the website. Add the same URL to the OAuth client's authorized redirect URIs in Google Cloud.
+
+#### Redeploying an Earlier Version
+
+1. In Render, open the API service's deploy list and roll back to an earlier deploy.
+2. In Vercel, open the project's deployments and roll back to the matching one.
+3. Revert the broken pull request on GitHub, so the next merge doesn't deploy it again.
+
+Rolling back doesn't undo database migrations. Fix those with a new migration. After a Vercel rollback, check that new merges go live again, since Vercel may need the next deployment promoted by hand.
 
 ## Environment Variables
 

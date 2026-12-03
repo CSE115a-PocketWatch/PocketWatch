@@ -75,3 +75,43 @@ jobs:
       - name: Build frontend
         run: pnpm --filter @pocket-watch/web build
 
+  # Updates the live API after a merge to main. Vercel deploys the website by itself.
+  deploy:
+    name: Deploy API
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # One deploy at a time, and never stop one halfway through a migration.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Generating the Prisma client needs a DATABASE_URL, but doesn't connect to it.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketwatch
+
+      - name: Apply database migrations
+        run: pnpm --filter @pocket-watch/api exec prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+
+      # Deploys the exact commit that passed the checks.
+      - name: Start the Render deploy
+        run: curl --fail --silent --show-error --output /dev/null --request POST "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
