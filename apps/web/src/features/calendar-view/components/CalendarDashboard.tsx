@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
 import SuggestedSessionsBanner from './SuggestedSessionsBanner';
@@ -11,13 +11,16 @@ import {
   UnauthorizedError,
   type GeneratedPlan,
 } from '../schedule-api';
-import type { NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
+import type { BusyTime, NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
 import { formatWeekRange, getWeekStart } from '../week';
 
 const NO_FREE_TIME_ERROR =
   "No study sessions fit before this due date. Adjust Preferences or Google Calendar availability, then try again.";
 const GENERATE_ERROR = "Couldn't generate work sessions. Please try again.";
 const SIGN_IN_ERROR = 'Sign in with Google to generate work sessions.';
+const BUSY_SIGN_IN_ERROR = 'Sign in with Google to see your calendar.';
+const BUSY_LOAD_ERROR = "Couldn't load your Google Calendar.";
+const DAYS_IN_WEEK = 7;
 
 type DashboardView = 'assignments' | 'calendar';
 
@@ -35,6 +38,7 @@ interface CalendarDashboardProps {
   onDeleteAssignment?: (id: UpcomingAssignment['id']) => Promise<void> | void;
   onGeneratePlan?: (assignments: UpcomingAssignment[]) => Promise<GeneratedPlan>;
   onUnauthorized?: () => void;
+  loadBusyTimes?: (from: Date, to: Date) => Promise<BusyTime[]>;
 }
 
 const subscribeToNothing = () => () => {};
@@ -50,6 +54,7 @@ export default function CalendarDashboard({
   onDeleteAssignment,
   onGeneratePlan,
   onUnauthorized,
+  loadBusyTimes,
 }: CalendarDashboardProps) {
   const browserToday = useSyncExternalStore(
     subscribeToNothing,
@@ -65,6 +70,8 @@ export default function CalendarDashboard({
   const [unplaced, setUnplaced] = useState<GeneratedPlan['unplaced']>([]);
   const [scheduleMessage, setScheduleMessage] = useState('');
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
+  const [busyTimes, setBusyTimes] = useState<BusyTime[]>([]);
+  const [busyTimesError, setBusyTimesError] = useState('');
   const [weekOffset, setWeekOffset] = useState(0);
   const nextLocalId = useRef(1);
 
@@ -73,6 +80,38 @@ export default function CalendarDashboard({
   if (displayedDate) {
     displayedDate.setDate(displayedDate.getDate() + weekOffset * 7);
   }
+  const weekStart = displayedDate ? getWeekStart(displayedDate) : null;
+  const weekStartTime = weekStart ? weekStart.getTime() : null;
+
+  useEffect(() => {
+    if (view !== 'calendar' || !loadBusyTimes || weekStartTime === null) {
+      return;
+    }
+
+    let isCurrent = true;
+    const from = new Date(weekStartTime);
+    const to = new Date(from);
+    to.setDate(from.getDate() + DAYS_IN_WEEK);
+
+    setBusyTimesError('');
+    loadBusyTimes(from, to)
+      .then((loaded) => {
+        if (isCurrent) {
+          setBusyTimes(loaded);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setBusyTimesError(
+            error instanceof UnauthorizedError ? BUSY_SIGN_IN_ERROR : BUSY_LOAD_ERROR,
+          );
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [view, loadBusyTimes, weekStartTime]);
 
   async function handleCreateAssignment(assignment: NewAssignment): Promise<void> {
     const saved = await onCreateAssignment?.(assignment);
@@ -230,10 +269,12 @@ export default function CalendarDashboard({
       />
 
       <main className="dashboard-calendar">
-        <WeekGrid
-          weekStart={displayedDate ? getWeekStart(displayedDate) : null}
-          sessions={suggestedSessions}
-        />
+        {busyTimesError && (
+          <p className="dashboard-calendar-note" role="status">
+            {busyTimesError}
+          </p>
+        )}
+        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} />
       </main>
 
       {isFormOpen && (
