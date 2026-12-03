@@ -94,10 +94,10 @@ export default function CalendarDashboard({
     const to = new Date(from);
     to.setDate(from.getDate() + DAYS_IN_WEEK);
 
-    setBusyTimesError('');
     loadBusyTimes(from, to)
       .then((loaded) => {
         if (isCurrent) {
+          setBusyTimesError('');
           setBusyTimes(loaded);
         }
       })
