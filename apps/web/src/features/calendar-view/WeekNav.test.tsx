@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CalendarDashboard from './components/CalendarDashboard';
 import WeekGrid from './components/WeekGrid';
@@ -88,5 +88,39 @@ describe('week-nav-1: navigate between weeks', () => {
     // Next week: the session is not drawn.
     render(<WeekGrid weekStart={new Date(2026, 10, 23)} sessions={[session]} />);
     expect(screen.queryByText('Math 23B')).not.toBeInTheDocument();
+  });
+});
+
+describe('week-nav-1: dates and today on the calendar', () => {
+  function getDayItems() {
+    return within(screen.getByRole('list', { name: 'Days of the week' })).getAllByRole('listitem');
+  }
+
+  it('week-nav-1 shows the date on each day', () => {
+    render(<CalendarDashboard today={NOW} />);
+
+    expect(getDayItems().map((item) => item.textContent)).toEqual([
+      'Mon 16',
+      'Tue 17',
+      'Wed 18',
+      'Thu 19',
+      'Fri 20',
+      'Sat 21',
+      'Sun 22',
+    ]);
+  });
+
+  it('week-nav-1 marks today only in the week that contains today', async () => {
+    const user = userEvent.setup();
+    render(<CalendarDashboard today={NOW} />);
+
+    // This week: only Wednesday the 18th is marked as today.
+    const marked = getDayItems().filter((item) => item.getAttribute('aria-current') === 'date');
+    expect(marked.map((item) => item.textContent)).toEqual(['Wed 18']);
+
+    // Next week: the dates move and nothing is marked as today.
+    await user.click(screen.getByRole('button', { name: 'Next week' }));
+    expect(getDayItems()[0].textContent).toBe('Mon 23');
+    expect(getDayItems().some((item) => item.getAttribute('aria-current') === 'date')).toBe(false);
   });
 });
