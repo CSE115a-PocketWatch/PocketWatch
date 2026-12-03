@@ -537,3 +537,33 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+/* Previous / next week buttons around the week label. */
+.dashboard-week-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-week-nav .dashboard-week-range {
+  flex: 1;
+}
+
+.dashboard-week-nav button {
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+/* Today's day label and column. Only shown in the week that contains today. */
+.week-grid-today {
+  background: #e6f5f0;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.week-grid-column.week-grid-column-today {
+  background: #f3fbf8;
+}
