@@ -97,6 +97,7 @@ describe('generate-plan-ui-1: suggested work sessions', () => {
       assignments: [
         {
           id: expect.any(String),
+          title: 'Essay draft',
           deadline: new Date(2026, 10, 25, 23, 59).toISOString(),
           estimatedMinutes: 180,
         },
@@ -150,9 +151,9 @@ describe('generate-plan-ui-1: suggested work sessions', () => {
       within(screen.getByRole('list', { name: 'Upcoming Tasks' })).getByText('Essay draft'),
     ).toBeInTheDocument();
     expect(getBannerItems()).toEqual([
-      'Thursday 11/19: 1:30 PM - 2:30 PM',
-      'Friday 11/20: 3:00 PM - 5:00 PM',
-      'Monday 11/23: 10:00 AM - 11:00 AM',
+      'Essay draft: Thursday 11/19: 1:30 PM - 2:30 PM',
+      'Essay draft: Friday 11/20: 3:00 PM - 5:00 PM',
+      'Essay draft: Monday 11/23: 10:00 AM - 11:00 AM',
     ]);
     expect(screen.queryByText('November 16-22, 2026')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit View' })).not.toBeInTheDocument();
@@ -255,7 +256,9 @@ describe('generate-plan-ui-1: suggested work sessions', () => {
         name: 'Suggested session for Lab report: Saturday 11/21: 9:00 AM - 10:00 AM',
       }),
     ).toBeInTheDocument();
-    expect(getBannerItems()).toEqual(['Saturday 11/21: 9:00 AM - 10:00 AM']);
+    expect(getBannerItems()).toEqual([
+      'Lab report: Saturday 11/21: 9:00 AM - 10:00 AM',
+    ]);
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });
 });
