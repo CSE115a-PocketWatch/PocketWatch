@@ -104,7 +104,7 @@ export default function ConnectedDashboard({
   if (status === 'error') {
     return (
       <p role="alert" className="form-error">
-        Couldn't load your assignments. Please refresh and try again.
+        Couldn&apos;t load your assignments. Please refresh and try again.
       </p>
     );
   }
