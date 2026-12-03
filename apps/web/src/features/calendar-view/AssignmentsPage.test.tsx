@@ -40,7 +40,7 @@ function getGroupTitles(groupName: string) {
     .map((row) => within(row).getAllByRole('cell')[0].textContent);
 }
 
-describe('assignments page: all assignments grouped by due date', () => {
+describe('assignments-page-ui-1: all assignments grouped by due date', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
@@ -50,7 +50,7 @@ describe('assignments page: all assignments grouped by due date', () => {
     vi.useRealTimers();
   });
 
-  it('groups assignments into Overdue, This week, and Later, each sorted by due date', () => {
+  it('assignments-page-ui-1 groups assignments into Overdue, This week, and Later, each sorted by due date', () => {
     renderAssignmentsPage();
 
     expect(screen.getByText('5 assignments')).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('assignments page: all assignments grouped by due date', () => {
     expect(getGroupTitles('Later (2)')).toEqual(['Reading notes', 'Final project']);
   });
 
-  it('shows the due date, estimated time, and study time for each assignment', () => {
+  it('assignments-page-ui-1 shows the due date, estimated time, and study time for each assignment', () => {
     renderAssignmentsPage();
 
     const row = within(screen.getByRole('table', { name: 'Overdue (1)' })).getAllByRole('row')[1];
@@ -71,7 +71,7 @@ describe('assignments page: all assignments grouped by due date', () => {
     expect(cells[3]).toHaveTextContent('0 of 1.5 hours');
   });
 
-  it('hides groups with no assignments and shows an empty message when there are none', () => {
+  it('assignments-page-ui-1 hides groups with no assignments and shows an empty message when there are none', () => {
     renderAssignmentsPage([assignment('a3', 'Problem set', new Date(2026, 10, 22, 23, 59))]);
 
     expect(screen.getByText('1 assignment')).toBeInTheDocument();
@@ -83,14 +83,14 @@ describe('assignments page: all assignments grouped by due date', () => {
     expect(screen.getByText('No assignments yet. Add one to get started.')).toBeInTheDocument();
   });
 
-  it('does not show the Upcoming Tasks sidebar or the week calendar', () => {
+  it('assignments-page-ui-1 does not show the Upcoming Tasks sidebar or the week calendar', () => {
     renderAssignmentsPage();
 
     expect(screen.queryByRole('heading', { name: 'Upcoming Tasks' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Week calendar' })).not.toBeInTheDocument();
   });
 
-  it('Add assignment opens the add form with a Save assignment button', async () => {
+  it('assignments-page-ui-1 Add assignment opens the add form with a Save assignment button', async () => {
     const user = userEvent.setup();
     renderAssignmentsPage();
 
@@ -100,7 +100,7 @@ describe('assignments page: all assignments grouped by due date', () => {
     expect(within(dialog).getByRole('button', { name: 'Save assignment' })).toBeInTheDocument();
   });
 
-  it('Edit opens the edit form filled in, and Delete opens the delete confirmation', async () => {
+  it('assignments-page-ui-1 Edit opens the edit form filled in, and Delete opens the delete confirmation', async () => {
     const user = userEvent.setup();
     renderAssignmentsPage();
 
