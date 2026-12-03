@@ -11,7 +11,7 @@ export type Availability = {
 
 // Used until saved study preferences exist. Keep these defaults aligned with the preferences form.
 export const DEFAULT_AVAILABILITY: Availability = {
-  availableDays: [1, 2, 3, 4, 5],
+  availableDays: [1, 2, 3, 4, 5, 6, 7],
   startTime: '09:00',
   endTime: '21:00',
   sessionLengthMinutes: 60,
