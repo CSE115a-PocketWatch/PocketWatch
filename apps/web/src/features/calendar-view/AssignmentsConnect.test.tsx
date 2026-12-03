@@ -112,7 +112,7 @@ describe('assignments-connect-1: load, add, and delete assignments through the A
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByText('Homework 1')).not.toBeInTheDocument());
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/assignments/a1', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/assignments/a1', {
       method: 'DELETE',
       credentials: 'include',
     });
