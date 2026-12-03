@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
+import AssignmentsList from './AssignmentsList';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
 import SuggestedSessionsBanner from './SuggestedSessionsBanner';
 import UpcomingTasks from './UpcomingTasks';
@@ -268,22 +269,33 @@ export default function CalendarDashboard({
         </div>
       </header>
 
-      <UpcomingTasks
-        assignments={assignments}
-        onAddClick={() => setIsFormOpen(true)}
-        onEditClick={setAssignmentToEdit}
-        onDeleteClick={setAssignmentToDelete}
-      />
+      {view === 'assignments' ? (
+        <AssignmentsList
+          assignments={assignments}
+          onAddClick={() => setIsFormOpen(true)}
+          onEditClick={setAssignmentToEdit}
+          onDeleteClick={setAssignmentToDelete}
+        />
+      ) : (
+        <>
+          <UpcomingTasks
+            assignments={assignments}
+            onAddClick={() => setIsFormOpen(true)}
+            onEditClick={setAssignmentToEdit}
+            onDeleteClick={setAssignmentToDelete}
+          />
 
-      <main className="dashboard-calendar">
-        {busyTimesError && (
-          <p className="dashboard-calendar-note" role="status">
-            {busyTimesError}
-          </p>
-        )}
+          <main className="dashboard-calendar">
+            {busyTimesError && (
+              <p className="dashboard-calendar-note" role="status">
+                {busyTimesError}
+              </p>
+            )}
 
-        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} today={currentDate} />
-      </main>
+            <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} today={currentDate} />
+          </main>
+        </>
+      )}
 
       {isFormOpen && (
         <div className="assignment-dialog-backdrop">
