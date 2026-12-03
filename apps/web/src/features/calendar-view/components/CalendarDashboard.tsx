@@ -11,6 +11,7 @@ import {
   UnauthorizedError,
   type GeneratedPlan,
 } from '../schedule-api';
+import { generateSessions, UnauthorizedError, type SessionTimes } from '../schedule-api';
 import type { BusyTime, NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
 import { formatWeekRange, getWeekStart } from '../week';
 
@@ -23,6 +24,10 @@ const BUSY_LOAD_ERROR = "Couldn't load your Google Calendar.";
 const DAYS_IN_WEEK = 7;
 
 type DashboardView = 'assignments' | 'calendar';
+const BUSY_SIGN_IN_ERROR = 'Sign in with Google to see your calendar.';
+const BUSY_LOAD_ERROR = "Couldn't load your Google Calendar.";
+
+const DAYS_IN_WEEK = 7;
 
 interface CalendarDashboardProps {
   today?: Date;
@@ -38,6 +43,7 @@ interface CalendarDashboardProps {
   onDeleteAssignment?: (id: UpcomingAssignment['id']) => Promise<void> | void;
   onGeneratePlan?: (assignments: UpcomingAssignment[]) => Promise<GeneratedPlan>;
   onUnauthorized?: () => void;
+  // Loads Google Calendar busy times for the displayed week. Without it, none are shown.
   loadBusyTimes?: (from: Date, to: Date) => Promise<BusyTime[]>;
 }
 
@@ -82,6 +88,46 @@ export default function CalendarDashboard({
   }
   const weekStart = displayedDate ? getWeekStart(displayedDate) : null;
   const weekStartTime = weekStart ? weekStart.getTime() : null;
+  const [busyTimes, setBusyTimes] = useState<BusyTime[]>([]);
+  const [busyTimesError, setBusyTimesError] = useState('');
+  // Gives an id to assignments that weren't saved to the database.
+  const nextLocalId = useRef(1);
+
+  const currentDate = today ?? (browserToday === null ? null : new Date(browserToday));
+  const weekStart = currentDate ? getWeekStart(currentDate) : null;
+  // A number, so the effect below only reruns when the week actually changes.
+  const weekStartTime = weekStart ? weekStart.getTime() : null;
+
+  // Loads busy times from Monday 12:00 AM to the next Monday 12:00 AM.
+  useEffect(() => {
+    if (!loadBusyTimes || weekStartTime === null) {
+      return;
+    }
+
+    let isCurrent = true;
+    const from = new Date(weekStartTime);
+    const to = new Date(from);
+    to.setDate(from.getDate() + DAYS_IN_WEEK);
+
+    loadBusyTimes(from, to)
+      .then((loaded) => {
+        if (isCurrent) {
+          setBusyTimes(loaded);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setBusyTimesError(
+            error instanceof UnauthorizedError ? BUSY_SIGN_IN_ERROR : BUSY_LOAD_ERROR,
+          );
+        }
+      });
+
+    // Ignore a response that arrives after the week changed or the page closed.
+    return () => {
+      isCurrent = false;
+    };
+  }, [loadBusyTimes, weekStartTime]);
 
   useEffect(() => {
     if (view !== 'calendar' || !loadBusyTimes || weekStartTime === null) {
@@ -274,6 +320,7 @@ export default function CalendarDashboard({
             {busyTimesError}
           </p>
         )}
+
         <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} />
       </main>
 

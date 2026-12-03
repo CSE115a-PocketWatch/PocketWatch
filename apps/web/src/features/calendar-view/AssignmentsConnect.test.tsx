@@ -24,10 +24,16 @@ const savedAssignment = {
 };
 
 function mockFetch(...responses: ReturnType<typeof fakeResponse>[]) {
-  const fetchMock = vi.fn();
-  for (const response of responses) {
-    fetchMock.mockResolvedValueOnce(response);
-  }
+  const queued = [...responses];
+  const fetchMock = vi.fn<
+    (url: string, options?: RequestInit) => Promise<ReturnType<typeof fakeResponse> | undefined>
+  >(async (url) => {
+    // The dashboard also loads Google Calendar busy times (calendar-busy-ui-1).
+    if (url.startsWith('/api/calendar/busy')) {
+      return fakeResponse({ timeZone: 'UTC', busy: [] });
+    }
+    return queued.shift();
+  });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }

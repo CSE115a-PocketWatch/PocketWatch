@@ -19,6 +19,13 @@ export interface SuggestedSession {
   end: string;
 }
 
+// A time the student is already busy in Google Calendar. Times are ISO strings.
+// The API sends only times, never event titles or details.
+export interface BusyTime {
+  start: string;
+  end: string;
+}
+
 export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
 export const HOURS_IN_DAY = 24;
