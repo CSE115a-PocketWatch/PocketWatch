@@ -251,9 +251,11 @@ export default function CalendarDashboard({
               >
                 ‹
               </button>
-              <button type="button" onClick={() => setWeekOffset(0)}>
-                Today
-              </button>
+              {weekOffset !== 0 && (
+                <button type="button" onClick={() => setWeekOffset(0)}>
+                  Today
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Next week"
@@ -280,7 +282,7 @@ export default function CalendarDashboard({
           </p>
         )}
 
-        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} />
+        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} today={currentDate} />
       </main>
 
       {isFormOpen && (
