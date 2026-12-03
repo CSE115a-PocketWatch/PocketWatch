@@ -1,6 +1,6 @@
-import CalendarDashboard from '../../features/calendar-view/components/CalendarDashboard';
+import ConnectedDashboard from '../../features/calendar-view/components/ConnectedDashboard';
 import '../../features/calendar-view/calendar-view.css';
 
 export default function DashboardPage() {
-  return <CalendarDashboard />;
+  return <ConnectedDashboard />;
 }

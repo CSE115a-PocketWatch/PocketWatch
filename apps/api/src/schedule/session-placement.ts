@@ -281,6 +281,7 @@ export function placeSessions(
   prefs: PlacementPreferences,
   timeZone: string,
 ): PlacementResult {
+  // Check everything before we start building the schedule.
   validateInputs(assignments, slots, prefs, timeZone);
 
   const formatter = new Intl.DateTimeFormat('en-US', {
@@ -290,55 +291,79 @@ export function placeSessions(
     day: '2-digit',
   });
 
-  const sessions: PlacedSession[] = [];
-  const unplaced: UnplacedAssignment[] = [];
-  const studyMinutesByDay = new Map<string, number>();
-  const mergedSlots = mergeSlots(slots);
-
-  // Copy before sorting so the caller's assignment list stays unchanged.
+  // Work with copies so we don't change the caller's assignments.
+  // Earlier deadlines go first. Equal deadlines keep their input order.
   const orderedAssignments = assignments
     .map((assignment, index) => ({
       ...assignment,
       index,
       deadlineMs: parseDateTime(assignment.deadline),
+      remainingMinutes: assignment.estimatedMinutes,
     }))
     .sort((a, b) => a.deadlineMs - b.deadlineMs || a.index - b.index);
 
-  for (const assignment of orderedAssignments) {
-    let remaining = assignment.estimatedMinutes;
+  const sessions: PlacedSession[] = [];
+  const mergedSlots = mergeSlots(slots);
 
-    // Carry the break forward even when we move into another free slot.
-    let nextAllowedStart = Number.NEGATIVE_INFINITY;
+  let currentDay: string | undefined;
+  let usedMinutesToday = 0;
 
-    const windows = remainingWindows(mergedSlots, sessions, prefs.breakMinutes);
+  // Remember whose turn comes next, even across separate free slots.
+  let nextAssignmentIndex = 0;
 
-    for (const window of windows) {
-      if (remaining < prefs.minSessionMinutes) {
-        break;
+  // Keep the required break between sessions, including across slots.
+  let nextAllowedStart = Number.NEGATIVE_INFINITY;
+
+  for (const window of mergedSlots) {
+    let cursor = Math.max(window.start, nextAllowedStart);
+
+    while (cursor < window.end) {
+      const day = localDateKey(cursor, formatter);
+
+      // A new local day gets a fresh daily allowance.
+      // Start again with the earliest-deadline eligible assignment.
+      if (day !== currentDay) {
+        currentDay = day;
+        usedMinutesToday = 0;
+        nextAssignmentIndex = 0;
       }
 
-      let cursor = Math.max(window.start, nextAllowedStart);
-      const windowEnd = Math.min(window.end, assignment.deadlineMs);
+      const dayEnd = nextDayBoundary(cursor, window.end, formatter);
+      const dailyRemaining = prefs.maxStudyMinutesPerDay - usedMinutesToday;
 
-      while (cursor < windowEnd && remaining >= prefs.minSessionMinutes) {
-        const day = localDateKey(cursor, formatter);
-        const dayEnd = nextDayBoundary(cursor, windowEnd, formatter);
-        const usedMinutes = studyMinutesByDay.get(day) ?? 0;
-        const dailyRemaining = prefs.maxStudyMinutesPerDay - usedMinutes;
+      if (dailyRemaining < prefs.minSessionMinutes) {
+        // Today's allowance cannot fit another session.
+        cursor = dayEnd;
+        continue;
+      }
 
-        // A session must fit the slot, deadline, local day, and daily cap.
-        const availableMinutes = Math.floor((dayEnd - cursor) / MINUTE_MS);
+      let placed = false;
 
+      // Check each assignment once, starting with whoever is next.
+      for (let offset = 0; offset < orderedAssignments.length; offset++) {
+        const index = (nextAssignmentIndex + offset) % orderedAssignments.length;
+        const assignment = orderedAssignments[index]!;
+
+        // Finished assignments and tiny remainders don't take a turn.
+        if (assignment.remainingMinutes < prefs.minSessionMinutes) {
+          continue;
+        }
+
+        // The session must finish before the deadline and local midnight.
+        // dayEnd also keeps it inside the current free slot.
+        const availableEnd = Math.min(dayEnd, assignment.deadlineMs);
+        const availableMinutes = Math.floor((availableEnd - cursor) / MINUTE_MS);
+
+        // Use the largest session that fits all the existing limits.
         const durationMinutes = Math.min(
-          remaining,
+          assignment.remainingMinutes,
           prefs.maxSessionMinutes,
           dailyRemaining,
           availableMinutes,
         );
 
         if (durationMinutes < prefs.minSessionMinutes) {
-          // This part of the day cannot hold another valid session.
-          cursor = dayEnd;
+          // This assignment can't fit here. Try the next one.
           continue;
         }
 
@@ -351,24 +376,33 @@ export function placeSessions(
           durationMinutes,
         });
 
-        remaining -= durationMinutes;
-        studyMinutesByDay.set(day, usedMinutes + durationMinutes);
+        assignment.remainingMinutes -= durationMinutes;
+        usedMinutesToday += durationMinutes;
 
-        // The next generated session must leave room for a break.
+        // Give the next assignment a turn after this session.
+        nextAssignmentIndex = (index + 1) % orderedAssignments.length;
+
         nextAllowedStart = end + prefs.breakMinutes * MINUTE_MS;
         cursor = nextAllowedStart;
+        placed = true;
+        break;
       }
-    }
 
-    if (remaining > 0) {
-      unplaced.push({
-        assignmentId: assignment.id,
-        remainingMinutes: remaining,
-      });
+      if (!placed) {
+        // Nobody can fit here. Move to the next day or free slot.
+        cursor = dayEnd;
+      }
     }
   }
 
-  sessions.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  // Keep every leftover minute, including remainders below the minimum.
+  // The assignments are already in deadline order.
+  const unplaced: UnplacedAssignment[] = orderedAssignments
+    .filter((assignment) => assignment.remainingMinutes > 0)
+    .map((assignment) => ({
+      assignmentId: assignment.id,
+      remainingMinutes: assignment.remainingMinutes,
+    }));
 
   return { sessions, unplaced };
 }

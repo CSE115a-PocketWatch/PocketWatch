@@ -7,7 +7,7 @@ import type { UpcomingAssignment } from './types';
 const now = new Date('2026-11-21T12:00:00-08:00');
 
 const homework: UpcomingAssignment = {
-  id: 1,
+  id: '1',
   title: 'Homework 2',
   deadline: '2026-11-25T23:59:00-08:00',
   estimatedMinutes: 360,
@@ -63,8 +63,8 @@ describe('upcoming-tasks-study-time-1: study time and overdue status', () => {
 
   it('upcoming-tasks-study-time-1 keeps deadline sorting and the Delete button', () => {
     const items = renderTasks([
-      { ...homework, id: 2, title: 'Later task', deadline: '2026-11-30T23:59:00-08:00' },
-      { ...homework, id: 1, title: 'Sooner task', deadline: '2026-11-23T23:59:00-08:00' },
+      { ...homework, id: '2', title: 'Later task', deadline: '2026-11-30T23:59:00-08:00' },
+      { ...homework, id: '1', title: 'Sooner task', deadline: '2026-11-23T23:59:00-08:00' },
     ]);
 
     expect(items[0]).toHaveTextContent('Sooner task');

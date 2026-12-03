@@ -7,6 +7,25 @@ import CalendarDashboard from './components/CalendarDashboard';
 // Wednesday, November 18, 2026 at noon, local time.
 const NOW = new Date(2026, 10, 18, 12, 0);
 
+// Submitting the Add form asks the scheduler for sessions first
+// (generate-plan-ui-1), so answer with one suggested session.
+const generateResponse = {
+  ok: true,
+  status: 200,
+  json: async () => ({
+    timeZone: 'America/Los_Angeles',
+    sessions: [
+      {
+        assignmentId: 'new-assignment',
+        start: new Date(2026, 10, 19, 14, 0).toISOString(),
+        end: new Date(2026, 10, 19, 15, 0).toISOString(),
+        durationMinutes: 60,
+      },
+    ],
+    unplaced: [],
+  }),
+} as Response;
+
 async function addAssignment(
   user: UserEvent,
   { title, date, minutes }: { title: string; date: string; minutes: string },
@@ -34,16 +53,29 @@ describe('calendar-view-1: weekly calendar dashboard', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => generateResponse),
+    );
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
-  it('calendar-view-1: /dashboard renders the header, sidebar, and Mon-Sun day headers', () => {
+  it('calendar-view-1: /dashboard renders the header, sidebar, and Mon-Sun day headers', async () => {
+    // The dashboard loads saved assignments first, so answer with an empty list.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as Response),
+    );
     render(<DashboardPage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Hello, User!' })).toBeInTheDocument();
+    // Wait for the assignments to load before checking the page.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hello, User!' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit View' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Upcoming Tasks' })).toBeInTheDocument();
     expect(screen.getByText('No upcoming tasks')).toBeInTheDocument();
@@ -53,13 +85,13 @@ describe('calendar-view-1: weekly calendar dashboard', () => {
       '/profile/preferences',
     );
     expect(getListText('Days of the week')).toEqual([
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-      'Sun',
+      'Mon 16',
+      'Tue 17',
+      'Wed 18',
+      'Thu 19',
+      'Fri 20',
+      'Sat 21',
+      'Sun 22',
     ]);
   });
 

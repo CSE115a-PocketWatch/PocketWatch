@@ -4,18 +4,53 @@ import { useId, useState, type SubmitEvent } from 'react';
 import type { NewAssignment } from '../types';
 
 interface AssignmentFormProps {
-  onSubmit: (assignment: NewAssignment) => void;
+  // May return a promise. If it rejects, the form shows an error and stays open.
+  onSubmit: (assignment: NewAssignment) => Promise<void> | void;
   onCancel: () => void;
+  // Fills in the fields when editing an existing assignment.
+  initialValues?: NewAssignment;
+  submitLabel?: string;
 }
 
 const DEFAULT_DUE_TIME = '23:59';
+const SAVE_ERROR = "Couldn't save changes. Please try again.";
 
-export default function AssignmentForm({ onSubmit, onCancel }: AssignmentFormProps) {
-  const [title, setTitle] = useState('');
-  const [dueTime, setDueTime] = useState(DEFAULT_DUE_TIME);
-  const [dueDate, setDueDate] = useState('');
-  const [estimatedMinutes, setEstimatedMinutes] = useState('');
+// Throw this from onSubmit to show its message instead of the default save error.
+export class AssignmentFormError extends Error {}
+
+function padTwoDigits(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+// Date and time inputs need local "YYYY-MM-DD" and "HH:MM" strings.
+function toDateInputValue(date: Date): string {
+  return `${date.getFullYear()}-${padTwoDigits(date.getMonth() + 1)}-${padTwoDigits(date.getDate())}`;
+}
+
+function toTimeInputValue(date: Date): string {
+  return `${padTwoDigits(date.getHours())}:${padTwoDigits(date.getMinutes())}`;
+}
+
+export default function AssignmentForm({
+  onSubmit,
+  onCancel,
+  initialValues,
+  submitLabel = 'Generate work sessions',
+}: AssignmentFormProps) {
+  const initialDeadline = initialValues ? new Date(initialValues.deadline) : null;
+
+  const [title, setTitle] = useState(initialValues?.title ?? '');
+  const [dueTime, setDueTime] = useState(
+    initialDeadline ? toTimeInputValue(initialDeadline) : DEFAULT_DUE_TIME,
+  );
+  const [dueDate, setDueDate] = useState(
+    initialDeadline ? toDateInputValue(initialDeadline) : '',
+  );
+  const [estimatedMinutes, setEstimatedMinutes] = useState(
+    initialValues ? String(initialValues.estimatedMinutes) : '',
+  );
   const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const dueLabelId = useId();
   const estimateId = useId();
@@ -45,7 +80,7 @@ export default function AssignmentForm({ onSubmit, onCancel }: AssignmentFormPro
     return '';
   }
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const validationError = getValidationError();
@@ -55,15 +90,35 @@ export default function AssignmentForm({ onSubmit, onCancel }: AssignmentFormPro
       return;
     }
 
-    onSubmit({
-      title: title.trim(),
-      deadline: new Date(`${dueDate}T${dueTime}`).toISOString(),
-      estimatedMinutes: Number(estimatedMinutes),
-    });
+    setIsSaving(true);
+
+    try {
+      // On success the parent closes the dialog, which removes this form.
+      await onSubmit({
+        title: title.trim(),
+        deadline: new Date(`${dueDate}T${dueTime}`).toISOString(),
+        estimatedMinutes: Number(estimatedMinutes),
+      });
+    } catch (submitError) {
+      setError(submitError instanceof AssignmentFormError ? submitError.message : SAVE_ERROR);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
-    <form className="assignment-form" onSubmit={handleSubmit} noValidate>
+    <form
+      className="assignment-form"
+      onSubmit={handleSubmit}
+      onKeyDown={(event) => {
+        // Don't let Escape close the dialog while saving; the result would arrive
+        // after the student thought they had cancelled.
+        if (isSaving && event.key === 'Escape') {
+          event.stopPropagation();
+        }
+      }}
+      noValidate
+    >
       <input
         className="assignment-name-input"
         type="text"
@@ -136,12 +191,17 @@ export default function AssignmentForm({ onSubmit, onCancel }: AssignmentFormPro
       )}
 
       <div className="assignment-form-actions">
-        <button type="button" className="button-secondary" onClick={onCancel}>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={onCancel}
+          disabled={isSaving}
+        >
           Cancel
         </button>
 
-        <button type="submit" className="button-primary">
-          Generate work sessions
+        <button type="submit" className="button-primary" disabled={isSaving}>
+          {submitLabel}
         </button>
       </div>
     </form>

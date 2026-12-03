@@ -8,5 +8,7 @@ import { PreferencesService } from './preferences.service.js';
   imports: [AuthModule, PrismaModule],
   controllers: [PreferencesController],
   providers: [PreferencesService],
+  // Lets scheduling load a student's saved preferences.
+  exports: [PreferencesService],
 })
 export class PreferencesModule {}

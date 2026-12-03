@@ -44,11 +44,46 @@ export function formatWeekRange(date: Date): string {
   return `${startMonth} ${start.getDate()}-${end.getDate()}, ${end.getFullYear()}`;
 }
 
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+function padTwoDigits(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+// 0 -> 12 AM, 13 -> 1 PM.
+function toTwelveHourClock(hour: number) {
+  return {
+    hourOnClock: hour % 12 === 0 ? 12 : hour % 12,
+    period: hour < 12 ? 'AM' : 'PM',
+  };
+}
+
 // 0 -> "12 AM", 13 -> "1 PM".
 export function formatHourLabel(hour: number): string {
-  const period = hour < 12 ? 'AM' : 'PM';
-  const hourOnClock = hour % 12 === 0 ? 12 : hour % 12;
+  const { hourOnClock, period } = toTwelveHourClock(hour);
   return `${hourOnClock} ${period}`;
+}
+
+// 13:30 -> "1:30 PM".
+function formatClockTime(date: Date): string {
+  const { hourOnClock, period } = toTwelveHourClock(date.getHours());
+  return `${hourOnClock}:${padTwoDigits(date.getMinutes())} ${period}`;
+}
+
+// "Thursday 11/19: 1:30 PM - 2:30 PM", in the browser's local time zone.
+export function formatSessionTime(start: string, end: string): string {
+  const startDate = new Date(start);
+  const day = `${WEEKDAY_NAMES[startDate.getDay()]} ${padTwoDigits(startDate.getMonth() + 1)}/${padTwoDigits(startDate.getDate())}`;
+
+  return `${day}: ${formatClockTime(startDate)} - ${formatClockTime(new Date(end))}`;
 }
 
 const dueDateFormat = new Intl.DateTimeFormat('en-US', {
@@ -61,4 +96,11 @@ const dueDateFormat = new Intl.DateTimeFormat('en-US', {
 
 export function formatDueDate(deadline: string): string {
   return dueDateFormat.format(new Date(deadline));
+}
+
+// The same day, moved `weeks` weeks later (or earlier if negative).
+export function addWeeks(date: Date, weeks: number): Date {
+  const moved = new Date(date);
+  moved.setDate(moved.getDate() + weeks * DAYS_IN_WEEK);
+  return moved;
 }
