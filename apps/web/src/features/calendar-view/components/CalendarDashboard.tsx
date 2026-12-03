@@ -8,7 +8,7 @@ import UpcomingTasks from './UpcomingTasks';
 import WeekGrid from './WeekGrid';
 import { generateSessions, UnauthorizedError, type SessionTimes } from '../schedule-api';
 import type { BusyTime, NewAssignment, SuggestedSession, UpcomingAssignment } from '../types';
-import { formatWeekRange, getWeekStart } from '../week';
+import { addWeeks, formatWeekRange, getWeekStart } from '../week';
 
 const NO_FREE_TIME_ERROR =
   "Can't generate work sessions: there isn't enough free time before the due date.";
@@ -64,11 +64,15 @@ export default function CalendarDashboard({
   const [suggestedSessions, setSuggestedSessions] = useState<SuggestedSession[]>([]);
   const [busyTimes, setBusyTimes] = useState<BusyTime[]>([]);
   const [busyTimesError, setBusyTimesError] = useState('');
+  // How many weeks away from this week the calendar is showing.
+  const [weekOffset, setWeekOffset] = useState(0);
   // Gives an id to assignments that weren't saved to the database.
   const nextLocalId = useRef(1);
 
   const currentDate = today ?? (browserToday === null ? null : new Date(browserToday));
-  const weekStart = currentDate ? getWeekStart(currentDate) : null;
+  const thisWeekStart = currentDate ? getWeekStart(currentDate) : null;
+  // The week on screen: this week moved forward or back by weekOffset weeks.
+  const weekStart = thisWeekStart ? addWeeks(thisWeekStart, weekOffset) : null;
   // A number, so the effect below only reruns when the week actually changes.
   const weekStartTime = weekStart ? weekStart.getTime() : null;
 
@@ -178,9 +182,34 @@ export default function CalendarDashboard({
           />
         ) : (
           <>
-            <p className="dashboard-week-range">
-              {currentDate ? formatWeekRange(currentDate) : ''}
-            </p>
+            <div className="dashboard-week-nav">
+              <button
+                type="button"
+                aria-label="Previous week"
+                onClick={() => setWeekOffset(weekOffset - 1)}
+              >
+                ‹
+              </button>
+
+              <p className="dashboard-week-range">
+                {weekStart ? formatWeekRange(weekStart) : ''}
+              </p>
+
+              <button
+                type="button"
+                aria-label="Next week"
+                onClick={() => setWeekOffset(weekOffset + 1)}
+              >
+                ›
+              </button>
+
+              {/* Only show Today when looking at a different week. */}
+              {weekOffset !== 0 && (
+                <button type="button" onClick={() => setWeekOffset(0)}>
+                  Today
+                </button>
+              )}
+            </div>
 
             <button type="button" className="dashboard-edit-view">
               Edit View

@@ -97,3 +97,10 @@ const dueDateFormat = new Intl.DateTimeFormat('en-US', {
 export function formatDueDate(deadline: string): string {
   return dueDateFormat.format(new Date(deadline));
 }
+
+// The same day, moved `weeks` weeks later (or earlier if negative).
+export function addWeeks(date: Date, weeks: number): Date {
+  const moved = new Date(date);
+  moved.setDate(moved.getDate() + weeks * DAYS_IN_WEEK);
+  return moved;
+}
