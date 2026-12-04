@@ -717,3 +717,14 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+/* Today's day label and column (these were only in the removed duplicate block) */
+.week-grid-today {
+  background: #e6f5f0;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.week-grid-column.week-grid-column-today {
+  background: #f3fbf8;
+}
