@@ -26,17 +26,22 @@ Calendar page:
 - After generating, the "Suggested work sessions" banner lists the sessions and has two buttons:
   "Add to calendar" (green #5B9F8B with white text) and "Try another time" (white with dark green
   #366F5D text and border).
-- Suggested sessions appear on the grid as dark green (#366F5D) blocks with white titles, named
-  "Suggested session for {title}: {weekday} {MM/DD}: {start} - {end}".
+- Suggested sessions appear on the grid as dark green (#366F5D) blocks with white titles and a
+  dashed outline, named "Suggested session for {title}: {weekday} {MM/DD}: {start} - {end}". Added
+  sessions are the same green without the dashed outline.
 - "Add to calendar" closes the banner, shows the week bar again, and keeps each session in the same
   day and time as an added session named "Study session for {title}: {weekday} {MM/DD}: {start} -
   {end}".
 - "Try another time" removes the suggested sessions without adding any, closes the banner, and shows
   "Not these times? Change your preferences, then generate again." with a link to
-  `/profile/preferences`.
-- Generating again replaces the suggestions and keeps sessions that were already added.
-- Added sessions stay when moving between weeks with the week arrows. They are not saved, so they are
-  cleared when the page is reloaded.
+  `/profile/preferences`, followed by "Added sessions aren't saved yet, so leaving this page clears
+  them."
+- Generating again replaces the suggestions and keeps sessions that were already added. "Generate
+  study plan" only asks the scheduler for each assignment's time that isn't already added; if no
+  time is left, it shows "All your assignments already have study sessions on the calendar."
+- Editing or deleting an assignment removes its suggested and added sessions.
+- Added sessions stay when moving between weeks with the week arrows. They are not saved yet, so
+  they are cleared when the student leaves or reloads the page.
 - While the banner is showing, it stays in the header's middle column and the "Generate study plan"
   button and week arrows stay in the right-hand column, so the calendar starts directly under the
   header with no empty gap.
@@ -88,3 +93,6 @@ Tests:
 6. "Save preferences and continue" saves the same minutes, days, and times as before and then goes
    to `/calendar`; invalid values still show an error, don't save, and stay on the page.
 7. "Cancel" resets the form and goes to `/calendar` without saving.
+8. Editing or deleting an assignment removes its added sessions from the calendar.
+9. "Generate study plan" only asks for time that isn't already added, and when nothing is left it
+   shows "All your assignments already have study sessions on the calendar." without generating.
