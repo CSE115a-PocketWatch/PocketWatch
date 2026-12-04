@@ -18,11 +18,11 @@
   grid-template-areas:
     'header header'
     'sidebar calendar';
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
   background: var(--surface);
   color: var(--text);
-  /* --font-nata-sans is set by app/dashboard/layout.tsx. */
+  /* --font-nata-sans is set by the root app layout. */
   font-family: var(--font-nata-sans, Arial, Helvetica, sans-serif);
   font-weight: 600;
 }
@@ -62,16 +62,6 @@
   font-size: 17px;
 }
 
-.dashboard-edit-view {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  background: var(--control-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 17px;
-  cursor: pointer;
-}
 
 /* Sidebar */
 
@@ -149,23 +139,6 @@
   font-size: 12px;
 }
 
-.user-profile-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  flex-shrink: 0;
-  width: 58px;
-  height: 58px;
-  margin-top: auto;
-  border-radius: 50%;
-  background: var(--control-bg);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
-}
 
 /* Calendar */
 
@@ -519,6 +492,213 @@
   font-size: 11px;
 }
 
+.dashboard-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dashboard-week-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashboard-week-controls button,
+.dashboard-generate-plan {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--grid-line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dashboard-generate-plan {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.dashboard-generate-plan:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dashboard-schedule-message {
+  max-width: 300px;
+  margin: 0;
+  color: var(--error);
+  font-size: 12px;
+  text-align: right;
+}
+
+.dashboard--assignments {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'header'
+    'sidebar';
+}
+
+.dashboard--assignments .dashboard-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Assignments page: every assignment, grouped into Overdue, This week, and Later */
+.assignments-list {
+  grid-area: sidebar;
+  min-height: 0;
+  margin: 0 24px 24px;
+  padding: 20px 24px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--sidebar-bg);
+}
+
+.assignments-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.assignments-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.assignments-empty {
+  margin: 24px 0 0;
+  color: var(--text-muted);
+}
+
+.assignments-group {
+  margin-top: 24px;
+}
+
+.assignments-group h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.assignments-group--overdue h2,
+.assignments-group--overdue .assignments-table-due {
+  color: #b42318;
+}
+
+.assignments-table {
+  width: 100%;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.assignments-table th {
+  padding: 10px 16px;
+  background: #f3e6f7;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.assignments-table td {
+  padding: 12px 16px;
+  border-top: 1px solid var(--grid-hour-line);
+  vertical-align: middle;
+}
+
+.assignments-table-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.assignments-table-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.assignments-table-actions button + button {
+  margin-left: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.suggested-sessions-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggested-sessions-warning {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(180px, auto) minmax(420px, 1fr);
+    grid-template-areas:
+      'header'
+      'sidebar'
+      'calendar';
+    height: auto;
+    min-height: calc(100dvh - 56px);
+  }
+
+  .dashboard-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .dashboard-week-range,
+  .suggested-sessions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .dashboard-header-actions {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+
+  .dashboard-schedule-message {
+    text-align: left;
+  }
+
+  .dashboard-calendar {
+    min-width: 0;
+    padding: 0 12px 20px;
+  }
+
+  .dashboard--assignments {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'header'
+      'sidebar';
+  }
+
+  .dashboard--assignments .assignments-list {
+    margin: 0 12px 20px;
+  }
+}
+
 /* calendar-busy-ui-1: Google Calendar busy times */
 .week-grid-busy {
   position: absolute;
@@ -536,4 +716,15 @@
   margin: 0 0 8px;
   color: var(--text-muted);
   font-size: 13px;
+}
+
+/* Today's day label and column (these were only in the removed duplicate block) */
+.week-grid-today {
+  background: #e6f5f0;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.week-grid-column.week-grid-column-today {
+  background: #f3fbf8;
 }

@@ -86,3 +86,4 @@ temp/
 # PRISMA (GENERATED CLIENT)
 # ============================================
 apps/api/src/generated/
+.neon

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { useId } from 'react';
 import type { UpcomingAssignment } from '../types';
 import { formatDueDate } from '../week';
@@ -89,10 +88,6 @@ export default function UpcomingTasks({
           })}
         </ul>
       )}
-
-      <Link href="/profile/preferences" className="user-profile-link">
-        user profile
-      </Link>
     </aside>
   );
 }

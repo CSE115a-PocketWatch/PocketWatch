@@ -117,9 +117,40 @@ function getBlocksByDay(
   return blocksByDay;
 }
 
-export default function WeekGrid({ weekStart = null, sessions = [], busyTimes = [] }: WeekGridProps) {
+// The date of each column (Monday to Sunday), or null before the week is known.
+function getDayDates(weekStart: Date | null): (Date | null)[] {
+  return DAY_LABELS.map((_, dayIndex) => {
+    if (!weekStart) {
+      return null;
+    }
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + dayIndex);
+    return date;
+  });
+}
+
+// True if both dates are on the same calendar day.
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+export default function WeekGrid({
+  weekStart = null,
+  sessions = [],
+  busyTimes = [],
+  today = null,
+}: WeekGridProps & { today?: Date | null }) {
   const scrollRef = useRef<HTMLElement>(null);
   const blocksByDay = getBlocksByDay(weekStart, busyTimes, sessions);
+  const dayDates = getDayDates(weekStart);
+  // Which column is today, or -1 if today isn't in the week on screen.
+  const todayIndex = dayDates.findIndex(
+    (date) => date !== null && today !== null && isSameDay(date, today),
+  );
 
   // All 24 hours are rendered, but open the grid scrolled to the morning.
   useEffect(() => {
@@ -139,8 +170,15 @@ export default function WeekGrid({ weekStart = null, sessions = [], busyTimes = 
         <div className="week-grid-gutter" aria-hidden="true" />
 
         <ol className="week-grid-days" aria-label="Days of the week">
-          {DAY_LABELS.map((day) => (
-            <li key={day}>{day}</li>
+          {DAY_LABELS.map((day, dayIndex) => (
+            <li
+              key={day}
+              className={dayIndex === todayIndex ? 'week-grid-today' : undefined}
+              aria-current={dayIndex === todayIndex ? 'date' : undefined}
+            >
+              {day}
+              {dayDates[dayIndex] ? ` ${dayDates[dayIndex].getDate()}` : ''}
+            </li>
           ))}
         </ol>
       </div>
@@ -154,7 +192,13 @@ export default function WeekGrid({ weekStart = null, sessions = [], busyTimes = 
 
         <div className="week-grid-columns">
           {DAY_LABELS.map((day, dayIndex) => (
-            <div key={day} className="week-grid-column" data-day={day}>
+            <div
+              key={day}
+              className={
+                dayIndex === todayIndex ? 'week-grid-column week-grid-column-today' : 'week-grid-column'
+              }
+              data-day={day}
+            >
               {blocksByDay[dayIndex].map((block) => (
                 <article
                   key={block.key}

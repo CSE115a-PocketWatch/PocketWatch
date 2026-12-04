@@ -1,0 +1,168 @@
+/* Landing page. Colors match the dashboard: purple, mint, and lilac. */
+.landing {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+/* Top bar */
+.landing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 32px;
+}
+
+.landing-logo {
+  font-size: 20px;
+  font-weight: 700;
+  color: #52205f;
+}
+
+/* Hero: two columns that stack on small screens (flex-wrap). */
+.landing-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 32px 72px;
+}
+
+.landing-hero-text {
+  flex: 1 1 400px;
+}
+
+.landing-hero-text h1 {
+  margin: 0 0 16px;
+  font-size: 48px;
+  line-height: 1.1;
+}
+
+.landing-subtitle {
+  margin: 0 0 24px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: #555555;
+}
+
+.landing-error {
+  margin-bottom: 16px;
+  border-radius: 8px;
+  padding: 12px 16px;
+  background: #fdecec;
+  color: #a3261e;
+}
+
+.landing-signin {
+  max-width: 320px;
+}
+
+.landing-privacy {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #777777;
+}
+
+/* Calendar preview card */
+.landing-preview {
+  flex: 1 1 400px;
+  border: 1px solid #e5e5e5;
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.landing-preview-week {
+  margin: 0 0 12px;
+  padding: 8px;
+  background: #d9d9d9;
+  text-align: center;
+}
+
+.landing-preview-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 14px;
+}
+
+.landing-preview-days li {
+  padding: 8px 0;
+  border-radius: 8px;
+}
+
+.landing-preview-today {
+  background: #e6f5f0;
+  font-weight: 700;
+}
+
+.landing-preview-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-preview-items li {
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+/* Study sessions are lilac, like on the calendar. */
+.landing-preview-session {
+  background: #d4b4de;
+}
+
+/* Events from Google Calendar are grey with a dashed border. */
+.landing-preview-busy {
+  background: #f2f2f2;
+  border: 1px dashed #bbbbbb;
+  color: #555555;
+}
+
+/* How it works: a mint panel like the Upcoming Tasks sidebar. */
+.landing-steps {
+  background: #e6f5f0;
+  padding: 56px 32px;
+}
+
+.landing-steps h2 {
+  margin: 0 0 24px;
+  text-align: center;
+  font-size: 32px;
+}
+
+.landing-steps-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  max-width: 1136px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-steps-list li {
+  flex: 1 1 260px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.landing-steps-list h3 {
+  margin: 0 0 8px;
+}
+
+.landing-steps-list p {
+  margin: 0;
+  color: #555555;
+}

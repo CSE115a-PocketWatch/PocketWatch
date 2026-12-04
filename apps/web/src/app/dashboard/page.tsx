@@ -1,6 +1,5 @@
-import ConnectedDashboard from '../../features/calendar-view/components/ConnectedDashboard';
-import '../../features/calendar-view/calendar-view.css';
+import { redirect } from 'next/navigation';
 
-export default function DashboardPage() {
-  return <ConnectedDashboard />;
+export default function DashboardPage(): never {
+  redirect('/calendar');
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import DashboardPage from '../../app/dashboard/page';
+import CalendarPage from '../../app/calendar/page';
 import CalendarDashboard from './components/CalendarDashboard';
 import { loadBusyTimes } from './calendar-api';
 import { UnauthorizedError } from './schedule-api';
@@ -76,7 +76,7 @@ describe('calendar-busy-ui-1: Google Calendar busy times on the week grid', () =
     expect(load).toHaveBeenCalledWith(WEEK_START, NEXT_WEEK_START);
   });
 
-  it('calendar-busy-ui-1 /dashboard loads busy times and shows them on the grid', async () => {
+  it('calendar-busy-ui-1 /calendar loads busy times and shows them on the grid', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(async (input) => {
@@ -91,7 +91,7 @@ describe('calendar-busy-ui-1: Google Calendar busy times on the week grid', () =
         return jsonResponse(404);
       }),
     );
-    render(<DashboardPage />);
+    render(<CalendarPage />);
 
     expect(
       await screen.findByRole('article', { name: 'Busy: Tuesday 11/17: 1:00 PM - 2:00 PM' }),
