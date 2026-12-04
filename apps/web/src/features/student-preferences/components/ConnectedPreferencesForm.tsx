@@ -9,12 +9,15 @@ import { loadPreferences, savePreferences, UnauthorizedError } from '../preferen
 interface ConnectedPreferencesFormProps {
   // What to do when the user isn't signed in. Defaults to going to /login.
   onUnauthorized?: () => void;
+  // What to do after saving or cancelling. Defaults to going to /calendar.
+  onDone?: () => void;
 }
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
 export default function ConnectedPreferencesForm({
   onUnauthorized,
+  onDone,
 }: ConnectedPreferencesFormProps) {
   const router = useRouter();
   const [status, setStatus] = useState<LoadStatus>('loading');
@@ -26,6 +29,15 @@ export default function ConnectedPreferencesForm({
       onUnauthorized();
     } else {
       router.push('/login');
+    }
+  }
+
+  // Sends the user back to the calendar.
+  function handleDone() {
+    if (onDone) {
+      onDone();
+    } else {
+      router.push('/calendar');
     }
   }
 
@@ -61,6 +73,9 @@ export default function ConnectedPreferencesForm({
       }
       throw error;
     }
+
+    // Only reached when the save worked ("Save preferences and continue").
+    handleDone();
   }
 
   if (status === 'loading') {
@@ -77,7 +92,11 @@ export default function ConnectedPreferencesForm({
 
   return (
     <>
-      <PreferencesForm initialPreferences={preferences} onSave={handleSave} />
+      <PreferencesForm
+        initialPreferences={preferences}
+        onSave={handleSave}
+        onCancel={handleDone}
+      />
       {savedMessage && <p role="status">{savedMessage}</p>}
     </>
   );

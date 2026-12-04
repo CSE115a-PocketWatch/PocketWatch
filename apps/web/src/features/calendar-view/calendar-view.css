@@ -58,7 +58,7 @@
   margin: 0;
   padding: 0 16px;
   box-sizing: border-box;
-  background: var(--control-bg);
+  background: #f3e6f7;
   font-size: 17px;
 }
 
@@ -73,7 +73,8 @@
   padding: 20px 16px;
   overflow-y: auto;
   border-top-right-radius: 12px;
-  background: var(--sidebar-bg);
+  /* Set here, not in --sidebar-bg, so other mint areas (like today's column) stay mint. */
+  background: #d6b5e4;
 }
 
 .upcoming-tasks-header {
@@ -98,8 +99,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--control-bg);
-  color: var(--text);
+  background: #541c6d;
+  color: var(--accent-contrast);
   font: inherit;
   font-size: 18px;
   line-height: 1;
@@ -432,7 +433,9 @@
 
 /* generate-plan-ui-1: suggested sessions banner and grid blocks */
 .suggested-sessions {
-  grid-column: 2 / -1;
+  /* Only the middle column, so the Generate button and week arrows keep their column
+     and the header doesn't grow a second row (which left a gap above the calendar). */
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -460,19 +463,42 @@
   line-height: 1.6;
 }
 
-.suggested-sessions-dismiss {
-  padding: 6px 14px;
-  border: 1px solid var(--accent-contrast);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--accent-contrast);
+/* calendar-confirm-ui-1: Add to calendar / Try another time */
+.suggested-sessions-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggested-sessions-add,
+.suggested-sessions-retry {
+  min-width: 160px;
+  padding: 8px 16px;
+  border: 1px solid #366f5d;
+  border-radius: 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.suggested-sessions-dismiss:focus-visible {
+.suggested-sessions-add {
+  border-color: #5b9f8b;
+  background: #5b9f8b;
+  color: #ffffff;
+}
+
+.suggested-sessions-retry {
+  background: #ffffff;
+  color: #366f5d;
+}
+
+.suggested-sessions-add:focus-visible,
+.suggested-sessions-retry:focus-visible {
   outline-color: var(--accent-contrast);
+}
+
+.dashboard-calendar-note a {
+  color: var(--accent);
 }
 
 .week-grid-column {
@@ -487,9 +513,16 @@
   padding: 4px 6px;
   overflow: hidden;
   border-radius: 4px;
-  background: #d8b4e2;
-  color: var(--text);
+  background: #366f5d;
+  color: #ffffff;
   font-size: 11px;
+}
+
+/* Suggested sessions that haven't been added yet get a dashed outline, so they're easy
+   to tell apart from added ones. */
+.week-grid-session--suggested {
+  outline: 2px dashed rgba(255, 255, 255, 0.9);
+  outline-offset: -5px;
 }
 
 .dashboard-header-actions {

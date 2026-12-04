@@ -2,9 +2,9 @@ export const MAX_DAILY_STUDY_LIMIT_MINUTES = 24 * 60;
 
 export const WEEKDAYS = [
   { label: 'Mon', value: 1 },
-  { label: 'Tues', value: 2 },
+  { label: 'Tue', value: 2 },
   { label: 'Wed', value: 3 },
-  { label: 'Thurs', value: 4 },
+  { label: 'Thu', value: 4 },
   { label: 'Fri', value: 5 },
   { label: 'Sat', value: 6 },
   { label: 'Sun', value: 7 },

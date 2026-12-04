@@ -224,14 +224,14 @@ describe('generate-plan-ui-1: suggested work sessions', () => {
     },
   );
 
-  it('generate-plan-ui-1 Dismiss hides the banner and session blocks and shows the week label again', async () => {
+  it('generate-plan-ui-1 Try another time hides the banner and session blocks and shows the week label again', async () => {
     const user = userEvent.setup();
     render(<CalendarDashboard />);
 
     await submitAssignment(user);
 
     const banner = await screen.findByRole('region', { name: 'Suggested work sessions' });
-    await user.click(within(banner).getByRole('button', { name: 'Dismiss' }));
+    await user.click(within(banner).getByRole('button', { name: 'Try another time' }));
 
     expect(
       screen.queryByRole('region', { name: 'Suggested work sessions' }),
