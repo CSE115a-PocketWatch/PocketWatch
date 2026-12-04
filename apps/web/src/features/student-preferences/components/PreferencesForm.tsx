@@ -13,11 +13,14 @@ import {
 interface PreferencesFormProps {
   initialPreferences?: StudentPreferences;
   onSave?: (preferences: StudentPreferences) => void | Promise<void>;
+  // Runs after Cancel resets the form.
+  onCancel?: () => void;
 }
 
 export default function PreferencesForm({
   initialPreferences = DEFAULT_PREFERENCES,
   onSave,
+  onCancel,
 }: PreferencesFormProps) {
   const [preferences, setPreferences] = useState<StudentPreferences>(
     () => ({
@@ -98,6 +101,7 @@ export default function PreferencesForm({
       availableDays: [...initialPreferences.availableDays],
     });
     setError('');
+    onCancel?.();
   }
 
   return (
@@ -106,67 +110,60 @@ export default function PreferencesForm({
       onSubmit={handleSave}
       noValidate
     >
-      <h1>Study Preferences</h1>
+      <h1>Set Study Preferences</h1>
 
       <div className="preference-row">
         <label htmlFor="daily-limit">Daily study limit</label>
 
-        <input
-          id="daily-limit"
-          type="number"
-          min="1"
-          max={MAX_DAILY_STUDY_LIMIT_MINUTES}
-          step="1"
-          value={
-            Number.isNaN(preferences.dailyStudyLimitMinutes)
-              ? ''
-              : preferences.dailyStudyLimitMinutes
-          }
-          onChange={(event) =>
-            updatePreferences({
-              dailyStudyLimitMinutes: event.target.valueAsNumber,
-            })
-          }
-        />
-
-        <span>minutes per day</span>
+        <span className="preference-input">
+          <input
+            id="daily-limit"
+            type="number"
+            min="1"
+            max={MAX_DAILY_STUDY_LIMIT_MINUTES}
+            step="1"
+            value={
+              Number.isNaN(preferences.dailyStudyLimitMinutes)
+                ? ''
+                : preferences.dailyStudyLimitMinutes
+            }
+            onChange={(event) =>
+              updatePreferences({
+                dailyStudyLimitMinutes: event.target.valueAsNumber,
+              })
+            }
+          />
+          <span>minutes</span>
+        </span>
       </div>
 
       <div className="preference-row">
-        <label htmlFor="session-length">Session Length</label>
+        <label htmlFor="session-length">Study session max length</label>
 
-        <input
-          id="session-length"
-          type="number"
-          min="1"
-          max={MAX_DAILY_STUDY_LIMIT_MINUTES}
-          step="1"
-          value={
-            Number.isNaN(preferences.sessionLengthMinutes)
-              ? ''
-              : preferences.sessionLengthMinutes
-          }
-          onChange={(event) =>
-            updatePreferences({
-              sessionLengthMinutes: event.target.valueAsNumber,
-            })
-          }
-        />
-
-        <span>minutes</span>
+        <span className="preference-input">
+          <input
+            id="session-length"
+            type="number"
+            min="1"
+            max={MAX_DAILY_STUDY_LIMIT_MINUTES}
+            step="1"
+            value={
+              Number.isNaN(preferences.sessionLengthMinutes)
+                ? ''
+                : preferences.sessionLengthMinutes
+            }
+            onChange={(event) =>
+              updatePreferences({
+                sessionLengthMinutes: event.target.valueAsNumber,
+              })
+            }
+          />
+          <span>minutes</span>
+        </span>
       </div>
 
-      <div className="availability-section">
-        <h2>Available Hours</h2>
-
-        <WeekdaySelector
-          selectedDays={preferences.availableDays}
-          onChange={(days) =>
-            updatePreferences({
-              availableDays: days,
-            })
-          }
-        />
+      <div className="preference-row">
+        <h2 className="preference-label">Weekly availability</h2>
 
         <TimeRangeInput
           startTime={preferences.startTime}
@@ -184,6 +181,15 @@ export default function PreferencesForm({
         />
       </div>
 
+      <WeekdaySelector
+        selectedDays={preferences.availableDays}
+        onChange={(days) =>
+          updatePreferences({
+            availableDays: days,
+          })
+        }
+      />
+
       {error && (
         <p role="alert" className="form-error">
           {error}
@@ -193,14 +199,15 @@ export default function PreferencesForm({
       <div className="form-actions">
         <button
           type="button"
+          className="preferences-cancel"
           onClick={handleCancel}
           disabled={isSaving}
         >
           Cancel
         </button>
 
-        <button type="submit" disabled={isSaving}>
-          {isSaving ? 'Saving...' : 'Save'}
+        <button type="submit" className="preferences-save" disabled={isSaving}>
+          {isSaving ? 'Saving...' : 'Save preferences and continue'}
         </button>
       </div>
     </form>

@@ -14,11 +14,11 @@ describe('S3-T24: Student Preferences', () => {
     render(<PreferencesForm />);
 
     expect(screen.getByLabelText('Daily study limit')).toBeDefined();
-    expect(screen.getByLabelText('Session Length')).toBeDefined();
+    expect(screen.getByLabelText('Study session max length')).toBeDefined();
     expect(screen.getByLabelText('Start time')).toBeDefined();
     expect(screen.getByLabelText('End time')).toBeDefined();
 
-    for (const day of ['Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat', 'Sun']) {
+    for (const day of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
       expect(screen.getByRole('button', { name: day })).toBeDefined();
     }
   });
@@ -28,7 +28,7 @@ describe('S3-T24: Student Preferences', () => {
     render(<PreferencesForm />);
 
     const monday = screen.getByRole('button', { name: 'Mon' });
-    const tuesday = screen.getByRole('button', { name: 'Tues' });
+    const tuesday = screen.getByRole('button', { name: 'Tue' });
 
     expect(monday.getAttribute('aria-pressed')).toBe('true');
     expect(tuesday.getAttribute('aria-pressed')).toBe('true');
@@ -49,7 +49,7 @@ describe('S3-T24: Student Preferences', () => {
 
     render(<PreferencesForm onSave={onSave} />);
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(DEFAULT_PREFERENCES);
   });
@@ -70,7 +70,7 @@ it('S3-T24: rejects zero and negative study durations', async () => {
 
   expect(dailyLimit.value).toBe('0');
 
-  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await user.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
   expect(onSave).not.toHaveBeenCalled();
   expect(screen.getByRole('alert').textContent).toContain(
@@ -84,7 +84,7 @@ it('S3-T24: rejects zero and negative study durations', async () => {
 
   expect(dailyLimit.value).toBe('-10');
 
-  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await user.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
   expect(onSave).not.toHaveBeenCalled();
   expect(screen.getByRole('alert').textContent).toContain(
@@ -98,11 +98,11 @@ it('S3-T24: rejects zero and negative study durations', async () => {
 
     render(<PreferencesForm onSave={onSave} />);
 
-    for (const day of ['Mon', 'Tues', 'Wed', 'Thurs', 'Fri']) {
+    for (const day of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
       await user.click(screen.getByRole('button', { name: day }));
     }
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toContain(
@@ -120,7 +120,7 @@ it('S3-T24: rejects zero and negative study durations', async () => {
     await user.clear(endTime);
     await user.type(endTime, '09:00');
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
     expect(onSave).not.toHaveBeenCalled();
   });

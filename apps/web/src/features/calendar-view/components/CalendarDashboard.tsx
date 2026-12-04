@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
@@ -42,6 +43,33 @@ interface CalendarDashboardProps {
   loadBusyTimes?: (from: Date, to: Date) => Promise<BusyTime[]>;
 }
 
+const MS_PER_MINUTE = 60_000;
+
+// Each assignment's estimate minus the minutes already added to the calendar for it.
+// Assignments with no time left are left out.
+function getRemainingWork(
+  assignments: UpcomingAssignment[],
+  addedSessions: SuggestedSession[],
+): UpcomingAssignment[] {
+  const addedMinutes = new Map<UpcomingAssignment['id'], number>();
+
+  for (const session of addedSessions) {
+    if (session.assignmentId) {
+      const minutes = (Date.parse(session.end) - Date.parse(session.start)) / MS_PER_MINUTE;
+      addedMinutes.set(session.assignmentId, (addedMinutes.get(session.assignmentId) ?? 0) + minutes);
+    }
+  }
+
+  return assignments
+    .map((assignment) => ({
+      ...assignment,
+      estimatedMinutes: Math.round(
+        assignment.estimatedMinutes - (addedMinutes.get(assignment.id) ?? 0),
+      ),
+    }))
+    .filter((assignment) => assignment.estimatedMinutes > 0);
+}
+
 const subscribeToNothing = () => () => {};
 const getStartOfToday = () => new Date().setHours(0, 0, 0, 0);
 const getServerStartOfToday = () => null;
@@ -68,6 +96,9 @@ export default function CalendarDashboard({
   const [assignmentToEdit, setAssignmentToEdit] = useState<UpcomingAssignment | null>(null);
   const [assignmentToDelete, setAssignmentToDelete] = useState<UpcomingAssignment | null>(null);
   const [suggestedSessions, setSuggestedSessions] = useState<SuggestedSession[]>([]);
+  // Sessions kept with "Add to calendar". Not saved anywhere yet, so a reload clears them.
+  const [addedSessions, setAddedSessions] = useState<SuggestedSession[]>([]);
+  const [showTryAnotherTimeNote, setShowTryAnotherTimeNote] = useState(false);
   const [unplaced, setUnplaced] = useState<GeneratedPlan['unplaced']>([]);
   const [scheduleMessage, setScheduleMessage] = useState('');
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
@@ -114,7 +145,8 @@ export default function CalendarDashboard({
     };
   }, [view, loadBusyTimes, weekStartTime]);
 
-  async function handleCreateAssignment(assignment: NewAssignment): Promise<void> {
+  // Saves a new assignment, adds it to the list, and returns it with its id.
+  async function saveNewAssignment(assignment: NewAssignment): Promise<UpcomingAssignment> {
     const saved = await onCreateAssignment?.(assignment);
     let newAssignment: UpcomingAssignment;
     if (saved && typeof saved === 'object') {
@@ -125,12 +157,25 @@ export default function CalendarDashboard({
 
     setAssignments((current) => [...current, newAssignment]);
     setIsFormOpen(false);
+    return newAssignment;
+  }
+
+  async function handleCreateAssignment(assignment: NewAssignment): Promise<void> {
+    await saveNewAssignment(assignment);
+  }
+
+  // Drops the suggested and added sessions of an assignment that was edited or deleted,
+  // since they may no longer fit its deadline or estimate.
+  function removeSessionsFor(id: UpcomingAssignment['id']) {
+    setSuggestedSessions((current) => current.filter((session) => session.assignmentId !== id));
+    setAddedSessions((current) => current.filter((session) => session.assignmentId !== id));
   }
 
   async function handleGenerateSessions(assignment: NewAssignment) {
     setScheduleMessage('');
     setSuggestedSessions([]);
     setUnplaced([]);
+    setShowTryAnotherTimeNote(false);
 
     let plan: GeneratedPlan;
     try {
@@ -147,10 +192,12 @@ export default function CalendarDashboard({
       throw new AssignmentFormError(NO_FREE_TIME_ERROR);
     }
 
-    await handleCreateAssignment(assignment);
+    const saved = await saveNewAssignment(assignment);
     setUnplaced(plan.unplaced);
     setSuggestedSessions(
-      [...plan.sessions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
+      plan.sessions
+        .map((session) => ({ ...session, assignmentId: saved.id }))
+        .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)),
     );
   }
 
@@ -163,9 +210,18 @@ export default function CalendarDashboard({
     setScheduleMessage('');
     setSuggestedSessions([]);
     setUnplaced([]);
+    setShowTryAnotherTimeNote(false);
+
+    // Only ask for the time that isn't already on the calendar.
+    const remainingWork = getRemainingWork(assignments, addedSessions);
+    if (remainingWork.length === 0) {
+      setScheduleMessage('All your assignments already have study sessions on the calendar.');
+      setIsGeneratingPlan(false);
+      return;
+    }
 
     try {
-      const plan = await onGeneratePlan(assignments);
+      const plan = await onGeneratePlan(remainingWork);
       setSuggestedSessions(plan.sessions);
       setUnplaced(plan.unplaced);
       if (plan.sessions.length === 0) {
@@ -192,19 +248,45 @@ export default function CalendarDashboard({
         assignment.id === id ? { ...assignment, ...changes } : assignment,
       ),
     );
+    removeSessionsFor(id);
     setAssignmentToEdit(null);
   }
 
   async function handleConfirmDelete(id: UpcomingAssignment['id']) {
     await onDeleteAssignment?.(id);
     setAssignments((current) => current.filter((assignment) => assignment.id !== id));
+    removeSessionsFor(id);
     setAssignmentToDelete(null);
   }
 
-  function dismissPlan() {
+  function clearSuggestions() {
     setSuggestedSessions([]);
     setUnplaced([]);
     setScheduleMessage('');
+  }
+
+  // Keeps the suggestions on the calendar, skipping any that were already added.
+  function handleAddToCalendar() {
+    setAddedSessions((current) => [
+      ...current,
+      ...suggestedSessions.filter(
+        (session) =>
+          !current.some(
+            (added) =>
+              added.title === session.title &&
+              added.start === session.start &&
+              added.end === session.end,
+          ),
+      ),
+    ]);
+    clearSuggestions();
+  }
+
+  // The scheduler gives the same times for the same inputs, so point the student to
+  // their preferences instead of generating again right away.
+  function handleTryAnotherTime() {
+    clearSuggestions();
+    setShowTryAnotherTimeNote(true);
   }
 
   return (
@@ -218,7 +300,8 @@ export default function CalendarDashboard({
           <SuggestedSessionsBanner
             sessions={suggestedSessions}
             unplaced={unplaced}
-            onDismiss={dismissPlan}
+            onAddToCalendar={handleAddToCalendar}
+            onTryAnotherTime={handleTryAnotherTime}
           />
         ) : view !== 'assignments' ? (
           <p className="dashboard-week-range">
@@ -282,7 +365,20 @@ export default function CalendarDashboard({
           </p>
         )}
 
-        <WeekGrid weekStart={weekStart} sessions={suggestedSessions} busyTimes={busyTimes} today={currentDate} />
+        {showTryAnotherTimeNote && (
+          <p className="dashboard-calendar-note" role="status">
+            Not these times? <Link href="/profile/preferences">Change your preferences</Link>, then
+            generate again. Added sessions aren&apos;t saved yet, so leaving this page clears them.
+          </p>
+        )}
+
+        <WeekGrid
+          weekStart={weekStart}
+          sessions={suggestedSessions}
+          addedSessions={addedSessions}
+          busyTimes={busyTimes}
+          today={currentDate}
+        />
       </main>
 
       {isFormOpen && (

@@ -17,6 +17,9 @@ export interface SuggestedSession {
   title: string;
   start: string;
   end: string;
+  // Which assignment the session is for, so its sessions can be removed when it's
+  // edited or deleted and its added time isn't scheduled again.
+  assignmentId?: UpcomingAssignment['id'];
 }
 
 // A time the student is already busy in Google Calendar. Times are ISO strings.

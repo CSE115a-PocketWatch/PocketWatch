@@ -40,7 +40,7 @@ describe('preferences-connect-1: load and save Study Preferences', () => {
     render(<ConnectedPreferencesForm />);
 
     expect(await screen.findByLabelText('Daily study limit')).toHaveValue(120);
-    expect(screen.getByLabelText('Session Length')).toHaveValue(45);
+    expect(screen.getByLabelText('Study session max length')).toHaveValue(45);
     expect(fetchMock).toHaveBeenCalledWith('/api/preferences', { credentials: 'include' });
   });
 
@@ -70,7 +70,7 @@ describe('preferences-connect-1: load and save Study Preferences', () => {
     render(<ConnectedPreferencesForm />);
 
     await screen.findByLabelText('Daily study limit');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
     expect(await screen.findByText('Preferences saved.')).toBeInTheDocument();
 
@@ -91,7 +91,7 @@ describe('preferences-connect-1: load and save Study Preferences', () => {
     render(<ConnectedPreferencesForm />);
 
     await screen.findByLabelText('Daily study limit');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to save preferences');
     expect(screen.queryByText('Preferences saved.')).not.toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('preferences-connect-1: load and save Study Preferences', () => {
     render(<ConnectedPreferencesForm onUnauthorized={onUnauthorized} />);
 
     await screen.findByLabelText('Daily study limit');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences and continue' }));
 
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
   });

@@ -89,6 +89,7 @@ export async function generateStudyPlan(
       title: titleById.get(assignmentId) ?? 'Study session',
       start,
       end,
+      assignmentId,
     })),
     unplaced: plan.unplaced.map(({ assignmentId, remainingMinutes }) => ({
       title: titleById.get(assignmentId) ?? 'Assignment',

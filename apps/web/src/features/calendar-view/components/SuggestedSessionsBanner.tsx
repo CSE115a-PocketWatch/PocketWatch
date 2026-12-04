@@ -4,13 +4,17 @@ import { formatSessionTime } from '../week';
 interface SuggestedSessionsBannerProps {
   sessions: SuggestedSession[];
   unplaced?: Array<{ title: string; remainingMinutes: number }>;
-  onDismiss: () => void;
+  // Keeps the suggested sessions on the calendar.
+  onAddToCalendar: () => void;
+  // Throws the suggestions away without adding any.
+  onTryAnotherTime: () => void;
 }
 
 export default function SuggestedSessionsBanner({
   sessions,
   unplaced = [],
-  onDismiss,
+  onAddToCalendar,
+  onTryAnotherTime,
 }: SuggestedSessionsBannerProps) {
   return (
     <section className="suggested-sessions" aria-label="Suggested work sessions">
@@ -34,9 +38,14 @@ export default function SuggestedSessionsBanner({
         )}
       </div>
 
-      <button type="button" className="suggested-sessions-dismiss" onClick={onDismiss}>
-        Dismiss
-      </button>
+      <div className="suggested-sessions-actions">
+        <button type="button" className="suggested-sessions-add" onClick={onAddToCalendar}>
+          Add to calendar
+        </button>
+        <button type="button" className="suggested-sessions-retry" onClick={onTryAnotherTime}>
+          Try another time
+        </button>
+      </div>
     </section>
   );
 }

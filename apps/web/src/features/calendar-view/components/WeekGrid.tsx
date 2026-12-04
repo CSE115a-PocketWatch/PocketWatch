@@ -15,6 +15,8 @@ interface WeekGridProps {
   // Monday of the displayed week, or null before the browser's date is known.
   weekStart?: Date | null;
   sessions?: SuggestedSession[];
+  // Sessions the student added with "Add to calendar".
+  addedSessions?: SuggestedSession[];
   // Times the student is already busy in Google Calendar.
   busyTimes?: BusyTime[];
 }
@@ -82,6 +84,7 @@ function getBlocksByDay(
   weekStart: Date | null,
   busyTimes: BusyTime[],
   sessions: SuggestedSession[],
+  addedSessions: SuggestedSession[],
 ): GridBlock[][] {
   const blocksByDay: GridBlock[][] = DAY_LABELS.map(() => []);
 
@@ -102,11 +105,24 @@ function getBlocksByDay(
     }
   }
 
+  addedSessions.forEach((session, sessionIndex) => {
+    for (const piece of splitIntoDays(session.start, session.end, weekStart)) {
+      blocksByDay[piece.dayIndex].push({
+        // The index keeps keys unique even if two sessions share a title and start time.
+        key: `added-${sessionIndex}-${piece.start.toISOString()}`,
+        className: 'week-grid-session',
+        label: `Study session for ${session.title}: ${formatPieceTime(piece)}`,
+        text: session.title,
+        piece,
+      });
+    }
+  });
+
   for (const session of sessions) {
     for (const piece of splitIntoDays(session.start, session.end, weekStart)) {
       blocksByDay[piece.dayIndex].push({
         key: `session-${piece.start.toISOString()}`,
-        className: 'week-grid-session',
+        className: 'week-grid-session week-grid-session--suggested',
         label: `Suggested session for ${session.title}: ${formatPieceTime(piece)}`,
         text: session.title,
         piece,
@@ -141,11 +157,12 @@ function isSameDay(a: Date, b: Date): boolean {
 export default function WeekGrid({
   weekStart = null,
   sessions = [],
+  addedSessions = [],
   busyTimes = [],
   today = null,
 }: WeekGridProps & { today?: Date | null }) {
   const scrollRef = useRef<HTMLElement>(null);
-  const blocksByDay = getBlocksByDay(weekStart, busyTimes, sessions);
+  const blocksByDay = getBlocksByDay(weekStart, busyTimes, sessions, addedSessions);
   const dayDates = getDayDates(weekStart);
   // Which column is today, or -1 if today isn't in the week on screen.
   const todayIndex = dayDates.findIndex(
