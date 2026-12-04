@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AssignmentForm, { AssignmentFormError } from './AssignmentForm';
+import AssignmentsList from './AssignmentsList';
 import DeleteAssignmentDialog from './DeleteAssignmentDialog';
 import SuggestedSessionsBanner from './SuggestedSessionsBanner';
 import UpcomingTasks from './UpcomingTasks';
@@ -351,35 +352,47 @@ export default function CalendarDashboard({
         </div>
       </header>
 
-      <UpcomingTasks
-        assignments={assignments}
-        onAddClick={() => setIsFormOpen(true)}
-        onEditClick={setAssignmentToEdit}
-        onDeleteClick={setAssignmentToDelete}
-      />
-
-      <main className="dashboard-calendar">
-        {busyTimesError && (
-          <p className="dashboard-calendar-note" role="status">
-            {busyTimesError}
-          </p>
-        )}
-
-        {showTryAnotherTimeNote && (
-          <p className="dashboard-calendar-note" role="status">
-            Not these times? <Link href="/profile/preferences">Change your preferences</Link>, then
-            generate again. Added sessions aren&apos;t saved yet, so leaving this page clears them.
-          </p>
-        )}
-
-        <WeekGrid
-          weekStart={weekStart}
-          sessions={suggestedSessions}
-          addedSessions={addedSessions}
-          busyTimes={busyTimes}
-          today={currentDate}
+      {view === 'assignments' ? (
+        <AssignmentsList
+          assignments={assignments}
+          onAddClick={() => setIsFormOpen(true)}
+          onEditClick={setAssignmentToEdit}
+          onDeleteClick={setAssignmentToDelete}
         />
-      </main>
+      ) : (
+        <>
+          <UpcomingTasks
+            assignments={assignments}
+            onAddClick={() => setIsFormOpen(true)}
+            onEditClick={setAssignmentToEdit}
+            onDeleteClick={setAssignmentToDelete}
+          />
+
+          <main className="dashboard-calendar">
+            {busyTimesError && (
+              <p className="dashboard-calendar-note" role="status">
+                {busyTimesError}
+              </p>
+            )}
+
+            {showTryAnotherTimeNote && (
+              <p className="dashboard-calendar-note" role="status">
+                Not these times? <Link href="/profile/preferences">Change your preferences</Link>,
+                then generate again. Added sessions aren&apos;t saved yet, so leaving this page
+                clears them.
+              </p>
+            )}
+
+            <WeekGrid
+              weekStart={weekStart}
+              sessions={suggestedSessions}
+              addedSessions={addedSessions}
+              busyTimes={busyTimes}
+              today={currentDate}
+            />
+          </main>
+        </>
+      )}
 
       {isFormOpen && (
         <div className="assignment-dialog-backdrop">

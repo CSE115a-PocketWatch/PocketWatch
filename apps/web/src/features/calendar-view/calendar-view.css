@@ -581,13 +581,95 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.dashboard--assignments .upcoming-tasks {
+/* Assignments page: every assignment, grouped into Overdue, This week, and Later */
+.assignments-list {
+  grid-area: sidebar;
+  min-height: 0;
   margin: 0 24px 24px;
+  padding: 20px 24px;
+  overflow-y: auto;
   border-radius: 12px;
+  background: var(--sidebar-bg);
 }
 
-.dashboard--assignments .dashboard-calendar {
-  display: none;
+.assignments-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.assignments-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.assignments-empty {
+  margin: 24px 0 0;
+  color: var(--text-muted);
+}
+
+.assignments-group {
+  margin-top: 24px;
+}
+
+.assignments-group h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.assignments-group--overdue h2,
+.assignments-group--overdue .assignments-table-due {
+  color: #b42318;
+}
+
+.assignments-table {
+  width: 100%;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.assignments-table th {
+  padding: 10px 16px;
+  background: #f3e6f7;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.assignments-table td {
+  padding: 12px 16px;
+  border-top: 1px solid var(--grid-hour-line);
+  vertical-align: middle;
+}
+
+.assignments-table-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.assignments-table-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.assignments-table-actions button + button {
+  margin-left: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .suggested-sessions-details {
@@ -645,7 +727,7 @@
       'sidebar';
   }
 
-  .dashboard--assignments .upcoming-tasks {
+  .dashboard--assignments .assignments-list {
     margin: 0 12px 20px;
   }
 }
